@@ -9,7 +9,7 @@
   if (old) { old.remove(); return; }
   const host = document.createElement('div');
   host.id = ID;
-  host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:clamp(7px,2.2vw,26px);background:#030b08d9;backdrop-filter:blur(8px)';
+  host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:clamp(7px,2.2vw,26px);background:#050608e8;backdrop-filter:blur(9px)';
   const root = host.attachShadow({mode:'open'});
   root.innerHTML = `
     <style>
@@ -213,23 +213,304 @@
       @media(max-width:540px){.opt-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.opt-fields>.field:first-child{grid-column:span 2}.opt-gold-choice{grid-column:span 2}.opt-start{grid-column:span 2}}
       .footer{font-size:11px;color:#779784;border-top:1px solid #314638;padding:9px 25px;display:flex;justify-content:space-between;gap:12px}
       @media(max-width:740px){.shell{height:98vh}.head{padding:13px}.content{padding:15px}.head-actions .pill{display:none}.tabs{padding:6px 8px 0}.tab{padding:11px 9px;font-size:12px}.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.opt-row{grid-template-columns:90px 1fr 70px;gap:6px}.opt-row .count{display:none}.footer{padding:8px 12px}h1{font-size:23px}}
+
+/* BlackPilot / Developer skin — companion to the minimal GitHub Pages site.
+   No logic, odds, booster art or persistence are modified. */
+:host {
+  --bp-bg: #0a0b0d;
+  --bp-surface: #0d0e11;
+  --bp-raised: #141518;
+  --bp-line: #282a30;
+  --bp-line-strong: #3a3b40;
+  --bp-text: #e9e9ea;
+  --bp-muted: #a9abb3;
+  --bp-faint: #737681;
+  --bp-accent: #ffd465;
+  --bp-code: #8cabd4;
+  --bp-green: #73c995;
+  --bp-mono: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  --bp-sans: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  color: var(--bp-text);
+  font: 14px/1.55 var(--bp-sans);
+  color-scheme: dark;
+}
+* { scrollbar-color: #3a3c42 #0e0e10; }
+::selection{background:rgba(255,212,101,.26);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--bp-accent);outline-offset:3px}
+.shell{
+  width:min(1090px,100%);height:min(910px,96vh);background:var(--bp-bg);
+  border:1px solid var(--bp-line);border-radius:11px;
+  box-shadow:0 32px 100px #000b,0 8px 26px #0009;
+  animation:bp-shell-in .38s cubic-bezier(.16,.76,.28,1) both;
+}
+@keyframes bp-shell-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.head{
+  padding:21px 30px 19px;
+  background:var(--bp-bg);border-bottom:1px solid var(--bp-line);
+  align-items:center;
+}
+.mark{gap:4px;align-items:baseline}
+.symbol{
+  display:inline;width:auto;height:auto;border:0;border-radius:0;
+  color:var(--bp-accent);font:800 clamp(28px,3vw,40px)/1 var(--bp-mono);
+  text-shadow:0 0 15px #ffd46525;background:transparent;
+}
+.eyebrow{
+  font:11px/1.6 var(--bp-mono);text-transform:lowercase;
+  color:var(--bp-faint);letter-spacing:0;margin:3px 0 0 3px;
+}
+h1{
+  color:var(--bp-text);margin:0;font:700 clamp(25px,3vw,34px)/1.13 var(--bp-mono);
+  letter-spacing:-.07em;
+}
+.desc{display:none}
+.head-actions{gap:14px}
+.pill{
+  background:transparent;border:0;border-radius:0;padding:0;
+  font:11px/1.4 var(--bp-mono);color:var(--bp-muted);
+}
+.pill::before{content:'●';color:var(--bp-green);font-size:10px;margin-right:8px}
+.close{
+  border:1px solid var(--bp-line-strong);border-radius:5px;
+  width:36px;height:36px;background:#141519;color:#c5c6cb;
+  font:22px/1 var(--bp-mono);transition:color .15s,border-color .15s;
+}
+.close:hover{color:var(--bp-accent);border-color:#8f7741;background:#1a1916}
+.tabs{
+  gap:0;padding:0 26px;background:#0b0c0f;
+  border-bottom:1px solid var(--bp-line);scrollbar-width:thin;
+}
+.tab{
+  position:relative;border:0;border-bottom:1px solid transparent;
+  margin-bottom:-1px;padding:17px 18px 16px;
+  background:transparent;color:var(--bp-faint);
+  font:600 16px/1.3 var(--bp-mono);letter-spacing:-.03em;
+  transition:color .18s,background .18s;
+}
+.tab:hover{background:#141519;color:var(--bp-text)}
+.tab[aria-selected="true"]{border-bottom-color:var(--bp-accent);color:var(--bp-accent);background:transparent}
+.tab #fav-count{font-size:12px;color:inherit;opacity:.8}
+.content{padding:27px 30px 32px;background:var(--bp-bg)}
+.view:not([hidden]){animation:bp-view-in .26s ease both}
+@keyframes bp-view-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+h2{
+  margin:0 0 9px;color:var(--bp-text);
+  font:600 clamp(26px,3.8vw,40px)/1.18 var(--bp-mono);letter-spacing:-.065em;
+}
+h3{font:600 14px/1.55 var(--bp-mono);color:#dddddf;letter-spacing:-.02em}
+p{color:var(--bp-muted)}
+.subtitle{font:12px/1.6 var(--bp-sans);color:var(--bp-faint)}
+.row.between{gap:15px}
+.section,#view-boost .section,#view-opt .opt-panel,.opt-probabilities{
+  background:transparent;border:1px solid var(--bp-line);border-radius:5px;
+  box-shadow:none;padding:17px 18px;margin:17px 0;
+}
+.section > .row > h3{margin:0}
+.button{
+  background:var(--bp-accent);border:1px solid #d6af57;border-radius:4px;
+  color:#171713;padding:10px 15px;
+  font:650 12px/1.5 var(--bp-mono);
+  transition:background .16s,border-color .16s,color .16s,transform .16s;
+  box-shadow:none;
+}
+.button:hover:not(:disabled){background:#ffe5a0;border-color:#ffe5a0;transform:translateY(-1px)}
+.button.secondary,.button.ghost{
+  background:#151518;border-color:#34353b;color:#dedee0;
+}
+.button.secondary:hover:not(:disabled),.button.ghost:hover:not(:disabled){background:#201c16;border-color:#ac8c4c;color:var(--bp-accent)}
+.button.danger{background:transparent;border-color:#754a50;color:#ed9ca6}
+.button.danger:hover:not(:disabled){background:#311c22;border-color:#cf7e86;color:#fff}
+label{font:550 12px/1.4 var(--bp-mono);color:var(--bp-muted)}
+input,select{
+  background:#111215;color:var(--bp-text);border:1px solid var(--bp-line-strong);
+  border-radius:4px;padding:9px 10px;min-height:39px;
+}
+input:focus,select:focus{border-color:var(--bp-accent)}
+input::placeholder{color:#686a75}
+.field small{color:var(--bp-faint)}
+.stat-grid{gap:0;margin:15px 0;border:1px solid var(--bp-line);border-radius:5px;overflow:hidden}
+.stat{
+  background:transparent;border:0;border-right:1px solid var(--bp-line);border-radius:0;
+  padding:14px 16px;
+}
+.stat:last-child{border-right:0}
+.stat b{font:650 25px/1.3 var(--bp-mono);color:var(--bp-text);letter-spacing:-.05em}
+.stat span{font:11px/1.6 var(--bp-mono);color:var(--bp-faint)}
+.chips{gap:5px;margin:18px 0}
+.chip{
+  background:transparent;border:1px solid var(--bp-line);border-radius:3px;
+  color:var(--bp-muted);padding:9px 12px;font:550 11px/1.35 var(--bp-mono);
+}
+.chip:hover{color:var(--bp-text);border-color:#6a6250}
+.chip[aria-pressed=true]{background:#262015;color:var(--bp-accent);border-color:#8f7741}
+.line{border-bottom:1px solid var(--bp-line);padding:12px 8px}
+.line.self{background:#18170f;border-radius:0;border-left:2px solid var(--bp-accent)}
+.pos{color:var(--bp-accent);font:600 12px var(--bp-mono)}
+.nickname{color:var(--bp-text);font-weight:600}
+.value{color:var(--bp-muted);font:600 13px var(--bp-mono)}
+.ranking{min-height:100px}
+.pack-group-title{
+  color:var(--bp-faint);font:600 11px/1.5 var(--bp-mono);
+  letter-spacing:.03em;text-transform:lowercase;margin:1px 0 10px;
+}
+.pack-pick-grid{gap:8px}
+.pack-pick{
+  background:#0c0d10;color:var(--bp-text);
+  border:1px solid var(--bp-line);border-radius:4px;
+  transition:border-color .16s,background .16s,transform .16s;
+}
+.pack-pick:hover{background:#151517;border-color:#84724b;transform:translateY(-2px)}
+.pack-pick[aria-pressed=true]{background:#1b1913;border-color:var(--bp-accent);box-shadow:inset 0 0 0 1px #ffd46529}
+.pack-pick[aria-pressed=true]::after{
+  content:'✓';right:7px;top:7px;background:var(--bp-accent);color:#151515;
+  border-radius:3px;width:19px;height:19px;font:700 12px/19px var(--bp-mono);
+}
+.pack-pick b{font:600 12px/1.35 var(--bp-mono);letter-spacing:-.02em}
+.pack-pick .pack-cost,.pack-pick[aria-pressed=true] .pack-cost{color:var(--bp-faint);font:11px/1.4 var(--bp-mono)}
+.pack-pick[aria-pressed=true] .pack-cost{color:var(--bp-accent)}
+/* Official Livarium booster illustrations are deliberately left untouched. */
+.manual-estimate{color:var(--bp-muted);font:12px/1.5 var(--bp-mono)}
+.manual-estimate b{color:var(--bp-accent);font:650 22px var(--bp-mono)}
+#view-boost .stat-grid{margin:11px 0}
+#view-boost .stat{padding:12px 14px}
+#view-boost .section{padding:15px 17px;margin:13px 0}
+#view-boost .pack-pick{padding:9px 5px 10px;gap:7px}
+#view-boost .pack-area+.pack-area{margin-top:19px}
+#view-boost .manual-bar{margin-top:15px}
+#view-boost .manual-actions{margin-top:11px}
+.notice{background:#18160e;border-left:2px solid var(--bp-accent);border-radius:0;padding:12px;color:var(--bp-muted)}
+.bar{height:3px;border:0;border-radius:0;background:#28282b;margin:14px 0}
+.fill{border-radius:0;background:var(--bp-accent)}
+.status{font:12px/1.65 var(--bp-mono);color:var(--bp-muted)}
+.log{
+  max-height:350px;background:#07080a;border:1px solid #202127;
+  border-radius:4px;padding:12px 15px;
+  color:#c8c8cf;font:12px/1.85 var(--bp-mono);
+}
+.log-item{border-bottom:1px solid #24252a;padding:11px 0}
+.log-meta{color:var(--bp-accent);font-weight:600}
+.log-bilan{color:#a7aab2}
+.log-card{padding:1px 0 1px 7px}
+.log-card-name{color:#e1e2e4}
+.log-card-rarity{color:#838690}
+.log-normal{color:var(--bp-faint)}
+.log-separator{color:#46464d}
+.log-summary{
+  background:#14120d;border:1px solid #5b4b2a;
+  border-radius:3px;padding:10px 13px;margin-bottom:12px;
+}
+.log-summary .log-meta{color:var(--bp-accent);font:600 12px/1.5 var(--bp-mono)}
+.log-info{color:#848791}
+.journal{gap:10px}
+.journal-entry{
+  --bp-entry-fill:linear-gradient(90deg,#121316,#0b0c0f);
+  --bp-entry-border:linear-gradient(90deg,#3b3d42,#23252a);
+  --bp-glow:transparent;
+  border-width:1px;border-radius:4px;padding:14px 15px;box-shadow:none;
+}
+.journal-entry.tier-c{--bp-entry-border:linear-gradient(90deg,#777c80,#28292d)}
+.journal-entry.tier-u{--bp-entry-border:linear-gradient(90deg,#66ae7b,#28292d)}
+.journal-entry.tier-r{--bp-entry-border:linear-gradient(90deg,#629bd4,#28292d)}
+.journal-entry.tier-e{--bp-entry-border:linear-gradient(90deg,#aa82d2,#28292d)}
+.journal-entry.tier-l{--bp-entry-border:linear-gradient(90deg,#d9af5d,#28292d)}
+.journal-entry.tier-m{--bp-entry-border:linear-gradient(90deg,#e77f79,#28292d)}
+.journal-entry.is-highlighted{box-shadow:none}
+.journal-entry.has-secret:not(.is-highlighted){--bp-entry-border:linear-gradient(90deg,#d1ae64,#2c2d31);box-shadow:none}
+.journal-entry.fx-black{--bp-entry-fill:linear-gradient(95deg,#18191e,#0b0c0e)}
+.journal-entry.fx-shiny:not(.fx-black){--bp-entry-fill:linear-gradient(95deg,#1c1b20,#0b0c0e)}
+.journal-entry.fx-black::before,.journal-entry.fx-shiny::after{display:none}
+.journal-entry b{color:var(--bp-text)}
+.journal-entry .journal-summary{color:var(--bp-muted)}
+.journal-entry .journal-card{border-top-color:var(--bp-line);color:#bfc1c8}
+.journal-entry .journal-card strong{color:#dedee1}
+.journal-entry .journal-card.new{color:#a2d9b4}
+.journal-new-mark{border-radius:3px;background:#332912;color:var(--bp-accent);font:650 10px/1.5 var(--bp-mono);padding:2px 6px}
+.journal-effect-tags{gap:5px}
+.journal-effect-tag{
+  background:#18191c;color:#b8bbc4;border-color:#3a3b41;
+  border-radius:3px;padding:3px 7px;font:600 10px/1.4 var(--bp-mono);
+  letter-spacing:0;text-shadow:none;box-shadow:none;
+}
+.journal-effect-tag.type-black,.journal-effect-tag.tag-variant-black{background:#202025;color:#d4be89;border-color:#686050;text-shadow:none}
+.journal-effect-tag.type-shiny,.journal-effect-tag.tag-variant-shiny:not(.tag-variant-black){background:#161f21;color:#99d7db;border-color:#447a82;text-shadow:none}
+.journal-effect-tag.type-species{background:#14231b;color:#99d1a8;border-color:#3f6650}
+.journal-effect-tag.type-secret{background:#241d12;color:#ffd465;border-color:#8f7440}
+.journal-effect-tag.type-rarity-c{background:#1b1d1f}
+.journal-effect-tag.type-rarity-u{background:#152019}
+.journal-effect-tag.type-rarity-r{background:#131c25}
+.journal-effect-tag.type-rarity-e{background:#20182b}
+.journal-effect-tag.type-rarity-l{background:#261d11}
+.journal-effect-tag.type-rarity-m{background:#28191c;box-shadow:none}
+.journal-effect-tag.tag-variant-shiny.tag-variant-black{box-shadow:none}
+.history-stat{background:#121315;border-color:var(--bp-line);border-radius:3px;color:var(--bp-muted)}
+.star-button{background:#151518;color:var(--bp-accent);border-color:#4e442c;border-radius:4px;font:600 11px var(--bp-mono)}
+.star-button[aria-pressed=true]{background:var(--bp-accent);color:#181714;border-color:var(--bp-accent);box-shadow:none}
+.favorite-meta{color:var(--bp-accent)}
+.opt-row{border-bottom:1px solid var(--bp-line)}
+.opt-row.best{background:#17160e;border-left:2px solid var(--bp-accent);border-radius:0}
+.meter{height:4px;background:#242529;border-radius:0}
+.meter div{background:var(--bp-accent);border-radius:0}
+.prob{font:600 12px var(--bp-mono);color:var(--bp-accent)}
+.count{color:var(--bp-faint);font:11px var(--bp-mono)}
+.tag{background:#2b2616;color:var(--bp-accent);border-radius:3px;font:11px var(--bp-mono)}
+.opt-toggle input{accent-color:var(--bp-accent)}
+.opt-gold-choice{
+  background:#111215;border:1px solid var(--bp-line-strong);border-radius:4px;
+  color:var(--bp-muted);font-weight:500;
+}
+.opt-gold-choice small{color:var(--bp-faint)}
+.opt-estimate,.opt-suggestion{color:var(--bp-muted);font:12px/1.65 var(--bp-mono)}
+.footer{
+  background:var(--bp-bg);color:var(--bp-faint);
+  border-top:1px solid var(--bp-line);font:11px/1.55 var(--bp-mono);
+  padding:12px 30px;
+}
+@media (max-width:740px){
+  .shell{height:min(97dvh,1000px);border-radius:5px}
+  .head{padding:13px 17px}
+  .head-actions .pill{display:none}
+  h1{font-size:26px}
+  .symbol{font-size:31px}
+  .tabs{padding:0 8px}
+  .tab{padding:14px 12px;font-size:15px}
+  .content{padding:18px 15px}
+  .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat:nth-child(2){border-right:0}
+  .stat:nth-child(-n+2){border-bottom:1px solid var(--bp-line)}
+  .opt-row{grid-template-columns:90px 1fr 70px;gap:6px}
+  .opt-row .count{display:none}
+  .footer{padding:10px 15px}
+}
+@media (max-width:520px){
+  .head{padding:11px 12px}
+  .content{padding:16px 12px}
+  h2{font-size:25px}
+  .section,#view-boost .section,#view-opt .opt-panel,.opt-probabilities{padding:12px;margin:11px 0}
+  .pack-pick-grid,.pack-pick-grid.free{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tabs{padding:0 5px}
+  .tab{padding:13px 12px;font-size:14px}
+  .footer span:first-child{display:none}
+  .log{font-size:11px;padding:9px}
+}
+@media (prefers-reduced-motion:reduce){.shell,.view:not([hidden]){animation:none}}
+
     </style>
     <section class="shell" role="dialog" aria-modal="true" aria-label="Livarium BlackPilot">
       <header class="head">
-        <div class="mark"><div class="symbol">✦</div><div><div class="eyebrow">Livarium · outils personnels</div><h1>BlackPilot</h1><div class="desc">Classement, boosters et ouvertures optimisées</div></div></div>
+        <div class="mark"><div class="symbol" aria-hidden="true">*</div><div><h1>blackpilot</h1><div class="eyebrow">livarium / addon</div></div></div>
         <div class="head-actions"><span class="pill" id="connection">Connexion…</span><button class="close" id="close" title="Fermer">×</button></div>
       </header>
       <nav class="tabs" aria-label="Sections">
-        <button class="tab" data-tab="rank" aria-selected="true">🏆 Classement</button>
-        <button class="tab" data-tab="boost" aria-selected="false">📦 Boosters</button>
-        <button class="tab" data-tab="opt" aria-selected="false">✦ Optimisation</button>
-        <button class="tab" data-tab="journal" aria-selected="false">◷ Historique</button>
-        <button class="tab" data-tab="favs" aria-selected="false">★ Favoris <span id="fav-count">0</span></button>
+        <button class="tab" data-tab="rank" aria-selected="true">classement</button>
+        <button class="tab" data-tab="boost" aria-selected="false">boosters</button>
+        <button class="tab" data-tab="opt" aria-selected="false">optimisation</button>
+        <button class="tab" data-tab="journal" aria-selected="false">historique</button>
+        <button class="tab" data-tab="favs" aria-selected="false">favoris <span id="fav-count">0</span></button>
       </nav>
       <div class="content">
-        <section class="view" id="view-rank"><div class="row between"><div><h2>Le classement</h2><p class="subtitle">Les 50 meilleurs joueurs, plus ta position.</p></div><button class="button secondary" id="rank-refresh">↻ Actualiser</button></div><div id="metrics" class="chips"></div><div id="rank-status" class="status"></div><div id="rank-list" class="section ranking"></div></section>
+        <section class="view" id="view-rank"><div class="row between"><div><h2>classement</h2><p class="subtitle">Les 50 meilleurs joueurs, plus ta position.</p></div><button class="button secondary" id="rank-refresh">↻ Actualiser</button></div><div id="metrics" class="chips"></div><div id="rank-status" class="status"></div><div id="rank-list" class="section ranking"></div></section>
         <section class="view" id="view-boost" hidden>
-          <div class="row between"><h2>Boosters</h2><button class="button secondary" id="boost-refresh">↻ Actualiser</button></div>
+          <div class="row between"><h2>boosters</h2><button class="button secondary" id="boost-refresh">↻ Actualiser</button></div>
           <div id="stats-boost" class="stat-grid"></div>
           <div class="section" style="margin-bottom:0">
             <div id="pack-choice" aria-label="Sélection des boosters">
@@ -245,7 +526,7 @@
           </div>
         </section>
         <section class="view" id="view-opt" hidden>
-          <div class="row between"><h2>Optimisation</h2><button class="button secondary" id="opt-refresh">↻ Actualiser</button></div>
+          <div class="row between"><h2>optimisation</h2><button class="button secondary" id="opt-refresh">↻ Actualiser</button></div>
           <div id="stats-opt" hidden></div>
           <div class="section opt-panel">
             <div class="opt-fields">
@@ -264,12 +545,12 @@
           </div>
         </section>
         <section class="view" id="view-journal" hidden>
-          <div class="row between"><div><h2>Historique des ouvertures</h2><p class="subtitle">Chaque booster et ses 5 cartes. Rejoue l’animation quand tu veux, sans nouvelle requête.</p></div><div class="row"><button id="export-journal" class="button secondary">Exporter JSON</button><button id="clear-journal" class="button danger">Effacer l’historique</button></div></div>
+          <div class="row between"><div><h2>historique</h2><p class="subtitle">Chaque booster et ses 5 cartes. Rejoue l’animation quand tu veux, sans nouvelle requête.</p></div><div class="row"><button id="export-journal" class="button secondary">Exporter JSON</button><button id="clear-journal" class="button danger">Effacer l’historique</button></div></div>
           <div class="row" id="journal-stats" style="margin:15px 0"></div><div class="journal" id="journal"></div>
           <p class="subtitle" style="margin-top:13px">Historique conservé pour cet onglet (jusqu’aux 200 dernières ouvertures). Rejeu via les animations originales du site, sans nouveau tirage.</p>
         </section>
         <section class="view" id="view-favs" hidden>
-          <div class="row between"><div><h2>Mes ouvertures favorites</h2><p class="subtitle">Épinglées dans le stockage local du navigateur. Elles restent ici après la fermeture de Chrome, même si tu effaces le journal temporaire.</p></div><button id="export-favs" class="button secondary">Exporter mes favoris (JSON)</button></div>
+          <div class="row between"><div><h2>favoris</h2><p class="subtitle">Épinglées dans le stockage local du navigateur. Elles restent ici après la fermeture de Chrome, même si tu effaces le journal temporaire.</p></div><button id="export-favs" class="button secondary">Exporter mes favoris (JSON)</button></div>
           <div id="fav-status" class="status"></div>
           <div class="row" id="fav-stats" style="margin:15px 0"></div>
           <div class="journal" id="fav-list"></div>
@@ -277,7 +558,7 @@
         </section>
         <section class="section" style="margin-top:8px"><div class="row between"><h3 style="margin:0">Activité des ouvertures</h3><button class="button danger" id="stop" hidden>Arrêter après cette requête</button></div><div class="bar"><div class="fill" id="progress"></div></div><div class="status" id="activity">Aucune opération en cours.</div><div class="log" id="log">Les résultats des ouvertures apparaîtront ici.</div></section>
       </div>
-      <footer class="footer"><span>Outil indépendant · Aucune donnée envoyée hors de Livarium</span><span id="updated">Données serveur : non chargées</span></footer>
+      <footer class="footer"><span>blackpilot / local</span><span id="updated">Données serveur : non chargées</span></footer>
     </section>
   `;
   document.body.appendChild(host);
