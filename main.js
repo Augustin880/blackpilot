@@ -25,7 +25,9 @@
     try {
       const response = await fetch('./blackpilot.js', { cache: 'no-cache' });
       if (!response.ok) throw new Error('HTTP ' + response.status);
-      const source = await response.text();
+      const downloadedSource = await response.text();
+      const siteURL = new URL('./', window.location.href).href;
+      const source = downloadedSource.replace('__BLACKPILOT_SITE_URL__', siteURL);
       if (!source.includes('livarium-blackpilot-dec2026')) throw new Error('Script inattendu');
       bookmarkURL = 'javascript:' + encodeURIComponent(source);
       bookmark.href = bookmarkURL;

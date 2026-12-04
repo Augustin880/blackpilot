@@ -1,6 +1,9 @@
 (() => {
   'use strict';
   const ID = 'livarium-blackpilot-dec2026';
+  const VERSION = '1.1.0';
+  // Remplacé par l'adresse du site lors de l'installation depuis GitHub Pages.
+  const SITE_URL = '__BLACKPILOT_SITE_URL__';
   if (!/^(?:www\.)?livarium\.fr$/i.test(location.hostname)) {
     alert('Ouvre d’abord livarium.fr et connecte-toi à ton compte.');
     return;
@@ -465,6 +468,30 @@ input::placeholder{color:#686a75}
   border-top:1px solid var(--bp-line);font:11px/1.55 var(--bp-mono);
   padding:12px 30px;
 }
+
+/* Variantes d'ouverture : les effets visuels d'avant restent actifs dans le
+   nouveau skin noir/or. On ne colore que les boosters avec une vraie nouveauté.
+   La rareté la plus élevée des NOUVELLES cartes est déjà définie par openingStyle(). */
+.journal-entry.is-highlighted{border-width:2px;box-shadow:0 0 23px var(--bp-glow),0 7px 22px rgba(0,0,0,.32)}
+.journal-entry.tier-c{--bp-entry-border:linear-gradient(125deg,#d0d5d4,#7e9290 32%,#4c6461 64%,#d0d5d4);--bp-glow:rgba(153,177,170,.20)}
+.journal-entry.tier-u{--bp-entry-border:linear-gradient(125deg,#bcf1a0,#59b97c 32%,#27764d 65%,#aeeaaa);--bp-glow:rgba(72,174,103,.23)}
+.journal-entry.tier-r{--bp-entry-border:linear-gradient(125deg,#bcf0ff,#439ae5 30%,#245cb6 62%,#9ad8ff);--bp-glow:rgba(56,141,223,.29)}
+.journal-entry.tier-e{--bp-entry-border:linear-gradient(125deg,#f6d4ff,#b368ed 26%,#6636ac 60%,#dfb1ff);--bp-glow:rgba(166,90,218,.31)}
+.journal-entry.tier-l{--bp-entry-border:linear-gradient(125deg,#fff1ad,#e9b53d 26%,#ba8428 62%,#ffdd7d 84%,#e9b53d);--bp-glow:rgba(233,181,61,.28)}
+.journal-entry.tier-m{--bp-entry-border:linear-gradient(125deg,#ffe4b9,#ff766b 24%,#c82f58 56%,#ffd166 83%,#ffa6a1);--bp-glow:rgba(247,92,109,.34)}
+.journal-entry.has-secret:not(.is-highlighted){border-width:2px;--bp-entry-border:linear-gradient(120deg,#ffe9a0,#c49740,#ffe9a0);box-shadow:0 0 19px rgba(230,180,69,.20)}
+.journal-entry.fx-black{--bp-entry-fill:radial-gradient(ellipse at 87% 14%,rgba(152,143,131,.20),transparent 42%),repeating-linear-gradient(128deg,rgba(255,230,161,.018) 0 2px,transparent 2px 13px),linear-gradient(125deg,#0b0c0e,#25262c 49%,#08090c)}
+.journal-entry.fx-shiny:not(.fx-black){--bp-entry-fill:linear-gradient(112deg,rgba(255,159,187,.17),rgba(250,229,131,.16) 24%,rgba(132,231,204,.16) 46%,rgba(127,180,250,.16) 68%,rgba(203,149,244,.18)),linear-gradient(125deg,#15161a,#101318)}
+.journal-entry.fx-black::before,.journal-entry.fx-shiny::after{display:block}
+/* Le fond et les reflets restent liés à la meilleure carte nouvelle. */
+.footer{display:flex;align-items:center;gap:15px;justify-content:space-between;flex-wrap:wrap}
+.footer .footer-brand{white-space:nowrap;color:var(--bp-muted);font-weight:550}
+.footer .bp-version{color:var(--bp-accent);font-weight:650}
+.footer .footer-website{color:var(--bp-accent);text-decoration:none;border-bottom:1px solid #ffd46565;white-space:nowrap;transition:color .18s,border-color .18s}
+.footer .footer-website:hover{color:#ffe8a6;border-bottom-color:#ffe8a6}
+.footer .footer-website[aria-disabled=true]{color:var(--bp-faint);border:0;cursor:default}
+.footer #updated{margin-left:auto;text-align:right}
+@media (max-width:520px){.footer .footer-brand{display:inline}.footer #updated{width:100%;margin-left:0;text-align:left;font-size:10px}}
 @media (max-width:740px){
   .shell{height:min(97dvh,1000px);border-radius:5px}
   .head{padding:13px 17px}
@@ -489,7 +516,7 @@ input::placeholder{color:#686a75}
   .pack-pick-grid,.pack-pick-grid.free{grid-template-columns:repeat(2,minmax(0,1fr))}
   .tabs{padding:0 5px}
   .tab{padding:13px 12px;font-size:14px}
-  .footer span:first-child{display:none}
+  .footer .footer-brand{display:inline}
   .log{font-size:11px;padding:9px}
 }
 @media (prefers-reduced-motion:reduce){.shell,.view:not([hidden]){animation:none}}
@@ -558,11 +585,22 @@ input::placeholder{color:#686a75}
         </section>
         <section class="section" style="margin-top:8px"><div class="row between"><h3 style="margin:0">Activité des ouvertures</h3><button class="button danger" id="stop" hidden>Arrêter après cette requête</button></div><div class="bar"><div class="fill" id="progress"></div></div><div class="status" id="activity">Aucune opération en cours.</div><div class="log" id="log">Les résultats des ouvertures apparaîtront ici.</div></section>
       </div>
-      <footer class="footer"><span>blackpilot / local</span><span id="updated">Données serveur : non chargées</span></footer>
+      <footer class="footer"><span class="footer-brand">blackpilot <strong class="bp-version">v${VERSION}</strong></span><a id="bp-website" class="footer-website" target="_blank" rel="noopener noreferrer" title="Ouvrir le site BlackPilot pour installer les mises à jour">site / mises à jour ↗</a><span id="updated">Données serveur : non chargées</span></footer>
     </section>
   `;
   document.body.appendChild(host);
   const $ = id => root.getElementById(id);
+  // L'URL est intégrée au favori depuis la page qui l'a installé ; aucun accès
+  // externe n'est effectué tant que le joueur ne clique pas sur le lien.
+  const updateLink = root.getElementById('bp-website');
+  if (/^https:\/\/[^\s]+$/i.test(SITE_URL)) {
+    updateLink.href = SITE_URL;
+  } else {
+    updateLink.removeAttribute('href');
+    updateLink.setAttribute('aria-disabled', 'true');
+    updateLink.title = 'Installe BlackPilot depuis sa page GitHub Pages pour activer ce lien.';
+  }
+
   const safe = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt = n => new Intl.NumberFormat('fr-BE',{maximumFractionDigits:0}).format(Number(n)||0);
   const pct = n => (100*n).toLocaleString('fr-BE',{minimumFractionDigits:2,maximumFractionDigits:3})+' %';
