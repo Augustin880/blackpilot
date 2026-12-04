@@ -3,79 +3,70 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1914">
-  <meta name="description" content="BlackPilot, un favori navigateur pour explorer le classement Livarium, ouvrir tes boosters et optimiser tes tirages.">
-  <title>BlackPilot — L'outil compagnon de Livarium</title>
+  <meta name="theme-color" content="#0a0b0d">
+  <meta name="description" content="Installation et utilisation de BlackPilot sur Livarium.">
+  <title>BlackPilot — Installation</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/mark.svg">
   <link rel="stylesheet" href="./styles.css">
   <script defer src="./main.js"></script>
 </head>
 <body>
-  <div class="shell">
-    <header class="topbar" id="top">
-      <a class="brand" href="#top" aria-label="BlackPilot, accueil">
-        <span class="brand-mark" aria-hidden="true">✦</span>
-        <span>blackpilot<span class="brand-period">.</span></span>
-      </a>
-      <nav class="nav" aria-label="Navigation principale">
-        <a href="#fonctionnalites">Fonctionnalités</a>
-        <a href="#installation">Installation</a>
-        <a class="nav-action" href="https://livarium.fr/" target="_blank" rel="noopener noreferrer">Jouer à Livarium <span aria-hidden="true">↗</span></a>
-      </nav>
-    </header>
-
-    <main>
-      <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-text">
-          <span class="eyebrow"><span class="indicator"></span> ADDON COMMUNAUTAIRE · CHROME / EDGE</span>
-          <h1 id="hero-title">Ton Livarium.<br><em>Plus simple.</em></h1>
-          <p class="lead">Classements, boosters, probabilités et historique au même endroit. Un favori à installer, rien de plus.</p>
-          <div class="install-group">
-            <a id="bookmark-link" class="bookmark-button is-loading" draggable="true" href="./installer.html" aria-describedby="bookmark-help" title="Glisse ce favori dans la barre des favoris">
-              <span class="bookmark-icon" aria-hidden="true">✦</span>
-              <span>BlackPilot · Glisser dans les favoris</span>
-              <span class="drag-icon" aria-hidden="true">↗</span>
-            </a>
-            <p class="drag-helper" id="bookmark-help"><span id="install-status">Préparation du favori…</span> <span class="dot-sep">·</span> <a href="#installation">Comment l'installer ?</a></p>
+  <main>
+    <section class="intro" id="top" aria-labelledby="page-title">
+      <div class="hero-layout">
+        <div class="intro-copy">
+          <h1 class="brand enter" id="page-title"><span class="brand-star">*</span>blackpilot</h1>
+          <div class="instructions enter" style="--delay:.12s">
+            <h2 class="small-heading">installation</h2>
+            <ol class="install-list">
+              <li><span class="step-number">01</span><span>Affiche la barre de favoris.<span class="shortcut"><kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd></span></span></li>
+              <li><span class="step-number">02</span><span>Glisse le bouton ci-dessous dans cette barre.</span></li>
+            </ol>
+            <a class="bookmark-button is-loading" id="bookmark-link" href="./installer.html" draggable="true" aria-describedby="install-help"><span class="bookmark-star">★</span><span class="bookmark-name">BlackPilot</span><span aria-hidden="true">↗</span></a>
+            <div class="install-help" id="install-help"><span class="state-dot" aria-hidden="true"></span><span id="install-status">Chargement…</span></div>
+            <ol class="install-list install-last" start="3">
+              <li><span class="step-number">03</span><span>Connecte-toi sur <a href="https://livarium.fr/" target="_blank" rel="noopener noreferrer">livarium.fr</a>, puis clique sur le favori.</span></li>
+            </ol>
+            <button type="button" class="subtle-link" id="copy-bookmark" disabled>Copier l’URL du favori <span aria-hidden="true">↗</span></button>
+            <p class="inline-feedback" id="copy-message" role="status" aria-live="polite"></p>
           </div>
-          <div class="secondary-actions">
-            <button type="button" class="text-action" id="copy-bookmark" disabled><span aria-hidden="true">⧉</span> Copier l'URL du favori</button>
-            <a class="text-action" href="./installer.html">Installeur alternatif <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="terminal enter" style="--delay:.22s" role="region" aria-label="Aperçu de l'utilisation">
+          <div class="terminal-topbar"><div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div><span>blackpilot / utilisation</span></div>
+          <div class="terminal-body">
+            <div class="terminal-line term-a"><span class="prompt">$</span> <span class="cmd">ouvrir</span> livarium.fr</div>
+            <div class="terminal-line term-b"><span class="prompt">$</span> <span class="cmd">cliquer</span> BlackPilot</div>
+            <div class="terminal-gap"></div>
+            <div class="terminal-line term-c"><span class="terminal-label">[01]</span> classement <span class="terminal-comment"># choisir une catégorie</span></div>
+            <div class="terminal-line term-d"><span class="terminal-label">[02]</span> boosters <span class="terminal-comment"># sélectionner, ouvrir</span></div>
+            <div class="terminal-line term-e"><span class="terminal-label">[03]</span> optimisation <span class="terminal-comment"># définir l'objectif</span></div>
+            <div class="terminal-line term-f"><span class="terminal-label">[04]</span> historique <span class="terminal-comment"># revoir les tirages</span></div>
+            <div class="terminal-line term-g"><span class="terminal-label">[05]</span> favoris <span class="terminal-comment"># ouvertures épinglées</span></div>
+            <div class="terminal-line terminal-caret term-h"><span class="prompt">$</span> <span class="cursor" aria-hidden="true"></span></div>
           </div>
-          <div id="copy-message" class="status-message" role="status" aria-live="polite"></div>
         </div>
-        <div class="hero-visual" aria-label="Aperçu de BlackPilot">
-          <div class="visual-heading"><span class="visual-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>BlackPilot / aperçu</span><span class="visual-star">✦</span></div>
-          <img src="./assets/blackpilot-preview.png" alt="Aperçu du panneau BlackPilot avec les boosters et les informations du jeu" width="1400" height="1000" fetchpriority="high">
-        </div>
-      </section>
+      </div>
+      <a class="scroll-hint" href="#usage" aria-label="Voir comment utiliser BlackPilot">↓</a>
+    </section>
 
-      <section class="feature-section" id="fonctionnalites" aria-labelledby="feature-title">
-        <div class="section-heading"><span class="kicker">01 / CE QUE ÇA FAIT</span><h2 id="feature-title">L'essentiel, au même endroit.</h2></div>
-        <div class="feature-grid">
-          <article class="feature"><span class="feature-symbol" aria-hidden="true">▥</span><h3>Boosters</h3><p>Choisis les paquets, la quantité et le délai. Ouvre tes boosters sans multiplier les clics.</p></article>
-          <article class="feature"><span class="feature-symbol" aria-hidden="true">◎</span><h3>Optimisation</h3><p>Compare les chances de trouver de nouvelles espèces, brillantes ou black cards.</p></article>
-          <article class="feature"><span class="feature-symbol" aria-hidden="true">▤</span><h3>Historique</h3><p>Retrouve les cartes de tes ouvertures, leurs raretés et leurs nouveautés.</p></article>
-          <article class="feature"><span class="feature-symbol" aria-hidden="true">✧</span><h3>Favoris & classement</h3><p>Épingle tes meilleurs boosters et consulte les classements directement.</p></article>
-        </div>
-      </section>
+    <section class="usage" id="usage" aria-labelledby="usage-title">
+      <div class="section-heading" data-reveal><span class="section-index">01 /</span><h2 id="usage-title">utilisation<span class="brand-star">.</span></h2></div>
+      <div class="usage-rows">
+        <div class="usage-row" data-reveal><span class="usage-no">01</span><h3>classement</h3><p>Choisir une catégorie. Actualiser.</p></div>
+        <div class="usage-row" data-reveal><span class="usage-no">02</span><h3>boosters</h3><p>Sélectionner les paquets, la quantité et le délai. Cliquer sur « Tout ouvrir ».</p></div>
+        <div class="usage-row" data-reveal><span class="usage-no">03</span><h3>optimisation</h3><p>Choisir : black, brillantes ou espèces. Activer les graines si voulu, puis ouvrir.</p></div>
+        <div class="usage-row" data-reveal><span class="usage-no">04</span><h3>historique</h3><p>Consulter les tirages, revoir l’animation et ajouter un favori avec ☆.</p></div>
+        <div class="usage-row" data-reveal><span class="usage-no">05</span><h3>favoris</h3><p>Retrouver les ouvertures enregistrées après fermeture du navigateur.</p></div>
+      </div>
+    </section>
 
-      <section class="steps-section" id="installation" aria-labelledby="steps-title">
-        <div class="section-heading"><span class="kicker">02 / INSTALLATION</span><h2 id="steps-title">Prêt en trois gestes.</h2></div>
-        <div class="steps-grid">
-          <div class="step"><div class="step-no">01</div><h3>Affiche tes favoris</h3><p>Sur Chrome ou Edge, appuie sur <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd> pour afficher la barre des favoris.</p></div>
-          <div class="step"><div class="step-no">02</div><h3>Glisse le bouton</h3><p>Fais glisser <strong>BlackPilot</strong>, en haut de cette page, vers ta barre de favoris.</p></div>
-          <div class="step"><div class="step-no">03</div><h3>Lance-le dans le jeu</h3><p>Connecte-toi sur <a href="https://livarium.fr/" target="_blank" rel="noopener noreferrer">livarium.fr</a>, puis clique sur ton nouveau favori.</p></div>
-        </div>
-        <details class="manual-install"><summary>Le glisser-déposer ne fonctionne pas ?</summary><div class="manual-body"><p>Utilise <strong>Copier l'URL du favori</strong> en haut de page. Crée un favori (Ctrl + D), puis fais un clic droit sur ce favori → <strong>Modifier</strong> et colle le texte copié dans son champ URL.</p><p>Tu peux aussi passer par l'<a href="./installer.html">installeur alternatif</a>. Sur mobile, les favoris JavaScript sont moins pratiques : l'installation est prévue pour un navigateur de bureau.</p></div></details>
-      </section>
-
-      <section class="notice" aria-labelledby="notice-title">
-        <div class="notice-icon" aria-hidden="true">i</div>
-        <div><h2 id="notice-title">À savoir</h2><p>BlackPilot est un outil non officiel. Il fonctionne depuis ton navigateur, lorsque tu es connecté à Livarium. Il utilise les ressources de ton compte et les règles imposées par le serveur ; les ouvertures de boosters Légende peuvent consommer des graines. Tes favoris BlackPilot sont enregistrés localement dans les données du site.</p></div>
-      </section>
-    </main>
-
-    <footer><span><span class="footer-mark">✦</span> BlackPilot</span><span>Addon communautaire · Non affilié à Livarium</span><a href="#top">Retour en haut ↑</a></footer>
-  </div>
+    <section class="fallback" id="manual" aria-labelledby="manual-title" data-reveal>
+      <div class="section-heading"><span class="section-index">02 /</span><h2 id="manual-title">alternative<span class="brand-star">.</span></h2></div>
+      <p>Si le glisser-déposer ne fonctionne pas, utilise <button type="button" class="inline-button" id="copy-bottom">« Copier l’URL du favori »</button>, crée un favori manuellement et colle l’URL dans son champ Adresse.</p>
+      <p><a href="./installer.html">Installeur hors ligne ↗</a></p>
+      <p class="note">BlackPilot est non officiel. Les boosters Légende peuvent consommer des graines. Les favoris sont enregistrés localement dans le navigateur.</p>
+    </section>
+  </main>
+  <footer><span>*blackpilot</span><a href="#top">↑ haut de page</a></footer>
 </body>
 </html>

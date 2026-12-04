@@ -1,57 +1,69 @@
 (() => {
   'use strict';
+  document.documentElement.classList.add('js');
+  const bookmark = document.querySelector('#bookmark-link');
+  const status = document.querySelector('#install-status');
+  const copy = document.querySelector('#copy-bookmark');
+  const bottomCopy = document.querySelector('#copy-bottom');
+  const feedback = document.querySelector('#copy-message');
+  let bookmarkURL = '';
 
-  const bookmark = document.getElementById('bookmark-link');
-  const status = document.getElementById('install-status');
-  const copyButton = document.getElementById('copy-bookmark');
-  const copyMessage = document.getElementById('copy-message');
-  let url = '';
+  const elements = [...document.querySelectorAll('[data-reveal]')];
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      }
+    }, { threshold: 0.12, rootMargin: '0px 0px -24px 0px' });
+    elements.forEach(el => observer.observe(el));
+  } else {
+    elements.forEach(el => el.classList.add('is-visible'));
+  }
 
   async function prepare() {
     try {
       const response = await fetch('./blackpilot.js', { cache: 'no-cache' });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (!response.ok) throw new Error('HTTP ' + response.status);
       const source = await response.text();
-      if (!source.includes('livarium-blackpilot-dec2026')) {
-        throw new Error('Fichier BlackPilot non reconnu.');
-      }
-      // A self-contained bookmarklet: it works inside Livarium without
-      // loading scripts from GitHub Pages or requiring third-party permissions.
-      url = 'javascript:' + encodeURIComponent(source);
-      bookmark.href = url;
+      if (!source.includes('livarium-blackpilot-dec2026')) throw new Error('Script inattendu');
+      bookmarkURL = 'javascript:' + encodeURIComponent(source);
+      bookmark.href = bookmarkURL;
       bookmark.classList.remove('is-loading');
-      copyButton.disabled = false;
-      status.textContent = 'Favori prêt à être glissé';
+      copy.disabled = false;
+      status.textContent = 'Prêt à glisser';
     } catch (error) {
-      bookmark.href = './installer.html';
       bookmark.classList.remove('is-loading');
-      status.textContent = 'Utilise plutôt l’installeur alternatif';
-      copyMessage.textContent = 'Chargement indisponible : ' + error.message;
+      bookmark.href = './installer.html';
+      status.textContent = 'Utiliser l’installeur alternatif';
+      feedback.textContent = error.message;
     }
   }
-
-  bookmark.addEventListener('click', event => {
-    if (!url) return; // fallback installer.html link
+  bookmark?.addEventListener('click', event => {
+    if (!bookmarkURL) return;
     event.preventDefault();
-    copyMessage.textContent = 'Glisse ce bouton dans la barre des favoris ; ne clique pas dessus depuis cette page.';
+    feedback.textContent = 'Glisse le bouton dans la barre des favoris.';
   });
-
-  copyButton.addEventListener('click', async () => {
-    if (!url) return;
-    try {
-      await navigator.clipboard.writeText(url);
-      copyMessage.textContent = 'URL du favori copiée. Colle-la dans le champ URL d’un favori Chrome.';
-    } catch (_) {
-      const area = document.createElement('textarea');
-      area.value = url;
-      area.setAttribute('readonly', '');
-      area.style.cssText = 'position:fixed;left:8px;top:8px;opacity:.01';
-      document.body.appendChild(area);
-      area.select();
-      const ok = document.execCommand('copy');
-      area.remove();
-      copyMessage.textContent = ok ? 'URL du favori copiée.' : 'Copie impossible : utilise l’installeur alternatif.';
+  async function copyBookmark() {
+    if (!bookmarkURL) {
+      location.href = './installer.html';
+      return;
     }
-  });
+    try {
+      await navigator.clipboard.writeText(bookmarkURL);
+      feedback.textContent = 'URL copiée. Colle-la dans le champ Adresse d’un favori.';
+    } catch (error) {
+      const input = document.createElement('textarea');
+      input.value = bookmarkURL;
+      input.style.cssText = 'position:fixed;left:0;top:0;opacity:.01;z-index:-1';
+      document.body.appendChild(input);
+      input.focus(); input.select();
+      const ok = document.execCommand('copy');
+      input.remove();
+      feedback.textContent = ok ? 'URL copiée.' : 'Copie impossible : utilise l’installeur hors ligne.';
+    }
+  }
+  copy?.addEventListener('click', copyBookmark);
+  bottomCopy?.addEventListener('click', copyBookmark);
   prepare();
 })();
