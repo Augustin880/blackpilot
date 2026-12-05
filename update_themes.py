@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-VERSION = '1.2.5'
+VERSION = '1.3.0'
 MARKER = 'BLACKPILOT_THEMES_START'
 
 def replace_once(text, old, new, label):
@@ -24,7 +24,7 @@ def update(root, module):
     originals = {name:path.read_bytes() for name,path in paths.items()}
     src, index, installer = (originals[name].decode('utf-8') for name in paths)
     src,index,installer = (t.replace('\r\n','\n') for t in (src,index,installer))
-    vpat = r"const VERSION = '(1\.1\.0|1\.2\.\d+)';"
+    vpat = r"const VERSION = '(1\.1\.0|1\.2\.\d+|1\.3\.0)';"
     versions = list(re.finditer(vpat,src))
     if len(versions)!=1: raise ValueError('Version du script inconnue ou ambiguë. Aucun fichier modifié.')
     old_version = versions[0].group(1)
@@ -36,6 +36,8 @@ def update(root, module):
     else:
         anchor = '  document.body.appendChild(host);\n'
         src = replace_once(src,anchor,anchor+module.rstrip()+'\n','initialisation du panneau')
+    # Fixed public URL also works in the offline installer.
+    src = src.replace("const SITE_URL = '__BLACKPILOT_SITE_URL__';", "const SITE_URL = 'https://augustin880.github.io/blackpilot/';")
     # Never copy theme rules into the Shadow DOM's official booster art.
     skip = "      if(sheet.ownerNode?.id==='blackpilot-livarium-theme')continue;\n"
     if skip not in src:
@@ -52,6 +54,23 @@ def update(root, module):
     elif '<span class="usage-no">06</span><h3>thèmes</h3>' not in index:
         anchor = '<div class="usage-row" data-reveal><span class="usage-no">05</span><h3>favoris</h3><p>Retrouver les ouvertures enregistrées après fermeture du navigateur.</p></div>'
         index = replace_once(index,anchor,anchor+'\n        '+row,'liste des fonctionnalités')
+    index = index.replace('Personnalise les couleurs de Livarium, avec aperçu en direct et sauvegarde locale.', 'Personnalise les couleurs et les effets d’ambiance de Livarium, avec aperçu en direct et sauvegarde locale.')
+    demo_section = """    <!-- BLACKPILOT_DEMOS_START -->
+    <section class="usage" id="interactive-demos" aria-labelledby="interactive-title">
+      <div class="section-heading"><span class="section-index">02 /</span><h2 id="interactive-title">démos<span class="brand-star">.</span></h2></div>
+      <p>Teste les thèmes et effets d’ambiance, sans installer BlackPilot.</p>
+      <p><a href="./demo.html">Ouvrir les démos en plein écran ↗</a></p>
+      <iframe id="bp-public-demo" src="./demo.html" title="Démonstrations interactives des thèmes et effets d’ambiance" loading="lazy" style="width:100%;height:1300px;border:1px solid #363a36;border-radius:12px;display:block;margin:20px 0"></iframe>
+      <script>(()=>{const f=document.getElementById('bp-public-demo');let observer;f.addEventListener('load',()=>{try{observer?.disconnect();const body=f.contentDocument.body;const resize=()=>{f.style.height=Math.ceil(body.getBoundingClientRect().height+12)+'px';};observer=new ResizeObserver(resize);observer.observe(body);resize();}catch(e){}});})();</script>
+    </section>
+    <!-- BLACKPILOT_DEMOS_END -->
+"""
+    if '<!-- BLACKPILOT_DEMOS_START -->' in index:
+        index = re.sub(r'(?s)    <!-- BLACKPILOT_DEMOS_START -->.*?<!-- BLACKPILOT_DEMOS_END -->\n?',lambda _:demo_section,index,count=1)
+    else:
+        anchor = '    <section class="fallback" id="manual"'
+        index = replace_once(index,anchor,demo_section+anchor,'section démos')
+    index = index.replace('<span class="section-index">02 /</span><h2 id="manual-title">','<span class="section-index">03 /</span><h2 id="manual-title">')
     # The offline installer embeds the entire bookmarklet as a one-line JSON string.
     pattern = r'(?m)^const downloadedSource = ("(?:[^"\\\r\n]|\\.)*");[ \t]*$'
     matches = list(re.finditer(pattern,installer))
@@ -77,7 +96,10 @@ def update(root, module):
         content=results[name]
         if b'\r\n' in originals[name]: content=content.replace('\n','\r\n')
         path.write_bytes(content.encode('utf-8'))
+    demo = Path(__file__).with_name('demo.html')
+    if demo.resolve() != (root/'demo.html').resolve(): shutil.copyfile(demo,root/'demo.html')
     for path in paths.values(): print('Modifié :',path)
+    print('Démo :',root/'demo.html')
     print('BlackPilot v'+VERSION+' — module thèmes installé. Réinstalle le favori après publication.')
 
 def main():

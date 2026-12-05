@@ -22,7 +22,7 @@
               <li><span class="step-number">01</span><span>Affiche la barre de favoris.<span class="shortcut"><kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd></span></span></li>
               <li><span class="step-number">02</span><span>Glisse le bouton ci-dessous dans cette barre.</span></li>
             </ol>
-            <a class="bookmark-button is-loading" id="bookmark-link" href="./installer.html" draggable="true" aria-describedby="install-help"><span class="bookmark-star">★</span><span class="bookmark-name">BlackPilot V1.2.5</span><span aria-hidden="true">↗</span></a>
+            <a class="bookmark-button is-loading" id="bookmark-link" href="./installer.html" draggable="true" aria-describedby="install-help"><span class="bookmark-star">★</span><span class="bookmark-name">BlackPilot V1.3.0</span><span aria-hidden="true">↗</span></a>
             <div class="install-help" id="install-help"><span class="state-dot" aria-hidden="true"></span><span id="install-status">Chargement…</span></div>
             <ol class="install-list install-last" start="3">
               <li><span class="step-number">03</span><span>Connecte-toi sur <a href="https://livarium.fr/" target="_blank" rel="noopener noreferrer">livarium.fr</a>, puis clique sur le favori.</span></li>
@@ -70,12 +70,21 @@
         <div class="usage-row" data-reveal><span class="usage-no">03</span><h3>optimisation</h3><p>Donne les listes de probabilités d'obtention des cartes</p></div>
         <div class="usage-row" data-reveal><span class="usage-no">04</span><h3>historique</h3><p>Consulter les tirages, revoir l’animation et ajouter un favori avec ☆.</p></div>
         <div class="usage-row" data-reveal><span class="usage-no">05</span><h3>favoris</h3><p>Retrouver les ouvertures enregistrées après fermeture du navigateur.</p></div>
-        <div class="usage-row" data-reveal><span class="usage-no">06</span><h3>thèmes</h3><p>Personnalise les couleurs de Livarium, avec aperçu en direct et sauvegarde locale.</p></div>
+        <div class="usage-row" data-reveal><span class="usage-no">06</span><h3>thèmes</h3><p>Personnalise les couleurs et les effets d’ambiance de Livarium, avec aperçu en direct et sauvegarde locale.</p></div>
       </div>
     </section>
 
+    <!-- BLACKPILOT_DEMOS_START -->
+    <section class="usage" id="interactive-demos" aria-labelledby="interactive-title">
+      <div class="section-heading"><span class="section-index">02 /</span><h2 id="interactive-title">démos<span class="brand-star">.</span></h2></div>
+      <p>Teste les thèmes et effets d’ambiance, sans installer BlackPilot.</p>
+      <p><a href="./demo.html">Ouvrir les démos en plein écran ↗</a></p>
+      <iframe id="bp-public-demo" src="./demo.html" title="Démonstrations interactives des thèmes et effets d’ambiance" loading="lazy" style="width:100%;height:1300px;border:1px solid #363a36;border-radius:12px;display:block;margin:20px 0"></iframe>
+      <script>(()=>{const f=document.getElementById('bp-public-demo');let observer;f.addEventListener('load',()=>{try{observer?.disconnect();const body=f.contentDocument.body;const resize=()=>{f.style.height=Math.ceil(body.getBoundingClientRect().height+12)+'px';};observer=new ResizeObserver(resize);observer.observe(body);resize();}catch(e){}});})();</script>
+    </section>
+    <!-- BLACKPILOT_DEMOS_END -->
     <section class="fallback" id="manual" aria-labelledby="manual-title" data-reveal>
-      <div class="section-heading"><span class="section-index">02 /</span><h2 id="manual-title">alternative<span class="brand-star">.</span></h2></div>
+      <div class="section-heading"><span class="section-index">03 /</span><h2 id="manual-title">alternative<span class="brand-star">.</span></h2></div>
       <p>Si le glisser-déposer ne fonctionne pas, utilise <button type="button" class="inline-button" id="copy-bottom">« Copier l’URL du favori »</button>, crée un favori manuellement et colle l’URL dans son champ Adresse.</p>
       <p><a href="./installer.html">Installeur hors ligne ↗</a></p>
       <p class="note">BlackPilot est non officiel. Les boosters Légende peuvent consommer des graines. Les favoris sont enregistrés localement dans le navigateur.</p>
