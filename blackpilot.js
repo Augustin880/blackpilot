@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const ID = 'livarium-blackpilot-dec2026';
-  const VERSION = '1.4.0';
+  const VERSION = '1.4.1';
   // Remplacé par l'adresse du site lors de l'installation depuis GitHub Pages.
   const SITE_URL = 'https://augustin880.github.io/blackpilot/';
   if (!/^(?:www\.)?livarium\.fr$/i.test(location.hostname)) {
