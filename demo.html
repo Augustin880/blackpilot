@@ -200,12 +200,12 @@ function ambientControls(container,get,set){
       $t('preview-name').textContent=state.preset==='custom'?'Personnalisé':(state.preset==='original'?'Original':presets[state.preset].name);
     }
 
-const $t=id=>document.getElementById('bp-theme-'+id);let state={preset:'amethyst',colors:{...presets.amethyst}};const defaultEffects={effects:['snow','aurora','lightning'],density:65,speed:1.2,size:1.2,opacity:65,layer:'front',pause:true};let effects=ambientSettings(defaultEffects);
+const $t=id=>document.getElementById('bp-theme-'+id);let state={preset:'ocean',colors:{...presets.ocean}};const defaultEffects={effects:['snow','aurora','lightning'],density:65,speed:1.2,size:1.2,opacity:65,layer:'front',pause:true};let effects=ambientSettings(defaultEffects);
 const paletteBox=document.getElementById('palettes'),colorBox=document.getElementById('colors');
 const preview=$t('live');const fxCanvas=document.createElement('canvas');fxCanvas.className='bp-preview-effects';fxCanvas.setAttribute('aria-hidden','true');preview.appendChild(fxCanvas);const fx=createAmbient(fxCanvas,()=>effects);
 const syncFx=ambientControls(document.getElementById('effects'),()=>effects,v=>{effects=ambientSettings(v);syncFx();fxCanvas.style.zIndex=effects.layer==='back'?'0':'5';preview.classList.toggle('bp-effects-behind',effects.layer==='back');fx.wake();});
 function sync(){renderPreview();for(const b of paletteBox.children)b.setAttribute('aria-pressed',String(b.dataset.theme===state.preset));for(const i of colorBox.querySelectorAll('input'))i.value=state.colors[i.dataset.color];}
 for(const [id,p] of Object.entries({original,...presets})){const b=document.createElement('button');b.type='button';b.dataset.theme=id;const sw=document.createElement('span');sw.className='swatch';for(const k of Object.keys(fields)){const i=document.createElement('i');i.style.background=p[k];sw.append(i);}b.append(sw,document.createTextNode(p.name));b.onclick=()=>{state={preset:id,colors:{...p}};sync();};paletteBox.append(b);}
 for(const [k,v] of Object.entries(fields)){const l=document.createElement('label');l.textContent=v;const i=document.createElement('input');i.type='color';i.dataset.color=k;i.oninput=()=>{state.preset='custom';state.colors[k]=i.value;sync();};l.append(i);colorBox.append(l);}
-document.getElementById('reset-demo').onclick=()=>{state={preset:'amethyst',colors:{...presets.amethyst}};effects=ambientSettings(defaultEffects);sync();syncFx();fxCanvas.style.zIndex='5';preview.classList.remove('bp-effects-behind');fx.wake();};
+document.getElementById('reset-demo').onclick=()=>{state={preset:'ocean',colors:{...presets.ocean}};effects=ambientSettings(defaultEffects);sync();syncFx();fxCanvas.style.zIndex='5';preview.classList.remove('bp-effects-behind');fx.wake();};
 sync();syncFx();</script></body></html>
