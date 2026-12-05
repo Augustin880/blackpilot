@@ -583,7 +583,7 @@ input::placeholder{color:#686a75}
           <div class="journal" id="fav-list"></div>
           <p class="subtitle" style="margin-top:14px">Les favoris sont sauvegardés dans le <code>localStorage</code> de livarium.fr. Ils disparaîtront si tu effaces les données de ce site ou utilises une navigation privée. Pense à exporter tes favoris pour les sauvegarder ailleurs.</p>
         </section>
-        <section class="section" style="margin-top:8px"><div class="row between"><h3 style="margin:0">Activité des ouvertures</h3><button class="button danger" id="stop" hidden>Arrêter après cette requête</button></div><div class="bar"><div class="fill" id="progress"></div></div><div class="status" id="activity">Aucune opération en cours.</div><div class="log" id="log">Les résultats des ouvertures apparaîtront ici.</div></section>
+        <section id="opening-activity" class="section hidden" style="margin-top:8px"><div class="row between"><h3 style="margin:0">Activité des ouvertures</h3><button class="button danger" id="stop" hidden>Arrêter après cette requête</button></div><div class="bar"><div class="fill" id="progress"></div></div><div class="status" id="activity">Aucune opération en cours.</div><div class="log" id="log">Les résultats des ouvertures apparaîtront ici.</div></section>
       </div>
       <footer class="footer"><span class="footer-brand">blackpilot <strong class="bp-version">v${VERSION}</strong></span><a id="bp-website" class="footer-website" target="_blank" rel="noopener noreferrer" title="Ouvrir le site BlackPilot pour installer les mises à jour">site / mises à jour ↗</a><span id="updated">Données serveur : non chargées</span></footer>
     </section>
@@ -1953,6 +1953,7 @@ function ambientControls(container,get,set){
     activeTab=key;
     root.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',String(t.dataset.tab===key)));
     root.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='view-'+key);
+    $('opening-activity').classList.toggle('hidden',key!=='boost'&&key!=='opt');
     if(key==='opt')renderOdds();
     if(key==='journal')renderJournal();
     if(key==='favs')renderFavorites();
