@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const ID = 'livarium-blackpilot-dec2026';
-  const VERSION = '1.3.0';
+  const VERSION = '1.4.0';
   // Remplacé par l'adresse du site lors de l'installation depuis GitHub Pages.
   const SITE_URL = 'https://augustin880.github.io/blackpilot/';
   if (!/^(?:www\.)?livarium\.fr$/i.test(location.hostname)) {
@@ -595,7 +595,7 @@ input::placeholder{color:#686a75}
 function createAmbient(canvas, getSettings, shouldPause=()=>false){
   const ctx=canvas.getContext('2d'); if(!ctx)return {destroy(){},wake(){}};
   let raf=0,last=0,particles=[],signature='',dead=false;
-  const kinds=['snow','bubbles','fireflies','embers','leaves','pollen','stars','rain','aurora','lightning'];
+  const kinds=['snow','bubbles','fireflies','embers','leaves','pollen','stars','rain','aurora','lightning','sakura','frost','storm'];
   const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
   const random=(a,b)=>a+Math.random()*(b-a);
   function spawn(kind){return {kind,x:Math.random(),y:Math.random(),r:random(1,4),v:random(.035,.13),phase:random(0,Math.PI*2),angle:random(0,6.28)};}
@@ -607,15 +607,33 @@ function createAmbient(canvas, getSettings, shouldPause=()=>false){
     if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
     const dt=last?Math.min((t-last)/1000,.05):0;last=t;
-    const active=enabled.filter(k=>k!=='aurora'&&k!=='lightning'),key=active.join(',')+':'+s.density;
+    const active=enabled.filter(k=>!['aurora','lightning','frost','storm'].includes(k)),key=active.join(',')+':'+s.density;
     if(signature!==key){particles=[];signature=key;for(let i=0;active.length&&i<s.density;i++)particles.push(spawn(active[i%active.length]));}
     const a=s.opacity/100,scale=s.size,spd=s.speed;
     if(enabled.includes('aurora')){ctx.save();ctx.globalAlpha=a*.22;for(let i=0;i<3;i++){const y=h*(.12+i*.10)+Math.sin(t*.00025*spd+i)*h*.07;const grad=ctx.createLinearGradient(0,y-h*.16,0,y+h*.16);grad.addColorStop(0,'transparent');grad.addColorStop(.5,['#50e5ba','#827bff','#6bd7f7'][i]);grad.addColorStop(1,'transparent');ctx.fillStyle=grad;ctx.beginPath();ctx.moveTo(0,y-h*.16);ctx.bezierCurveTo(w*.3,y+h*.2,w*.65,y-h*.3,w,y+h*.06);ctx.lineTo(w,y+h*.24);ctx.bezierCurveTo(w*.65,y-h*.12,w*.3,y+h*.38,0,y);ctx.closePath();ctx.fill();}ctx.restore();}
     if(enabled.includes('lightning')){const cycle=(t*.001*spd)%13;if(cycle<.18){ctx.save();ctx.globalAlpha=a*.13*(1-cycle/.18);ctx.fillStyle='#d5e5ff';ctx.fillRect(0,0,w,h);ctx.restore();}}
-    for(const p of particles){const k=p.kind,up=['bubbles','embers'].includes(k),float=['fireflies','pollen','stars'].includes(k);p.y+=dt*spd*p.v*(float?.13:up?-1:k==='rain'?5:1);p.x+=dt*spd*Math.sin(t*.001+p.phase)*(k==='rain'?.015:.012);if(p.y>1.08)p.y=-.08;if(p.y<-.08)p.y=1.08;if(p.x>1.05)p.x=-.05;if(p.x<-.05)p.x=1.05;
+    if(enabled.includes('frost')){
+      ctx.save();ctx.globalAlpha=a*.78;
+      const edge=Math.min(w,h)*Math.min(.22,.085*scale+.04);
+      for(const [x0,y0,x1,y1,rx,ry,rw,rh] of [[0,0,edge,0,0,0,edge,h],[w,0,w-edge,0,w-edge,0,edge,h],[0,0,0,edge,0,0,w,edge],[0,h,0,h-edge,0,h-edge,w,edge]]){
+        const g=ctx.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'rgba(188,229,255,.62)');g.addColorStop(.38,'rgba(140,200,245,.22)');g.addColorStop(1,'rgba(140,200,245,0)');ctx.fillStyle=g;ctx.fillRect(rx,ry,rw,rh);
+      }
+      // Deterministic crystalline branches at the edges: no random flashing.
+      let seed=217;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+      const n=Math.min(48,Math.round(s.density*.36));ctx.strokeStyle='#d8f4ff';ctx.lineWidth=.85;
+      for(let i=0;i<n;i++){const side=i%4,u=rnd(),len=(8+rnd()*23)*scale;ctx.save();ctx.translate(side===0?0:side===1?w:u*w,side===2?0:side===3?h:u*h);ctx.rotate([0,Math.PI,Math.PI/2,-Math.PI/2][side]+(rnd()-.5)*.8);ctx.globalAlpha=a*(.25+.3*rnd());ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(len,0);for(const q of [.32,.58,.82]){ctx.moveTo(len*q,0);ctx.lineTo(len*q-len*.21,-len*.24);ctx.moveTo(len*q,0);ctx.lineTo(len*q-len*.21,len*.24);}ctx.stroke();ctx.restore();}
+      ctx.restore();
+    }
+    if(enabled.includes('storm')){
+      // A slowly fading, local lightning bolt; no full-screen flash or strobe.
+      const period=8/Math.min(spd,1.5),seconds=t/1000,cycle=seconds%period;
+      if(cycle<1.15){let seed=(Math.floor(seconds/period)+1)*9719;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};const start=w*(.12+rnd()*.76),length=h*(.26+rnd()*.30);let x=start,y=-5;const pts=[[x,y]];for(let i=1;i<=9;i++){x+=(rnd()-.5)*Math.min(w*.1,64)*scale;y=length*i/9;pts.push([x,y]);}ctx.save();ctx.globalAlpha=a*.72*Math.min(1,cycle/.12)*Math.max(0,1-cycle/1.15);ctx.strokeStyle='#c9d9ff';ctx.lineWidth=1.6*scale;ctx.shadowColor='#9faaff';ctx.shadowBlur=15*scale;ctx.beginPath();pts.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));ctx.stroke();for(const i of [3,6]){const [px,py]=pts[i];ctx.lineWidth=.8*scale;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+(i===3?-1:1)*28*scale,py+length*.09);ctx.lineTo(px+(i===3?-1:1)*19*scale,py+length*.19);ctx.stroke();}ctx.restore();}
+    }
+    for(const p of particles){const k=p.kind,up=['bubbles','embers'].includes(k),float=['fireflies','pollen','stars'].includes(k);p.y+=dt*spd*p.v*(float?.13:up?-1:k==='rain'?5:k==='sakura'?.62:1);p.x+=dt*spd*Math.sin(t*.001+p.phase)*(k==='rain'?.015:k==='sakura'?.046:.012);if(p.y>1.08)p.y=-.08;if(p.y<-.08)p.y=1.08;if(p.x>1.05)p.x=-.05;if(p.x<-.05)p.x=1.05;
       const x=p.x*w,y=p.y*h,r=p.r*scale;ctx.save();ctx.translate(x,y);ctx.globalAlpha=a;
       if(k==='bubbles'){ctx.strokeStyle='#b9eaff';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,r*2.2,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#b9eaff20';ctx.fill();ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.arc(-r*.7,-r*.8,r*.45,0,7);ctx.fill();}
       else if(k==='leaves'){ctx.rotate(p.angle+t*.0008*spd);ctx.fillStyle=['#a6cb69','#d99946','#a75b2b'][Math.floor(p.phase)%3];ctx.beginPath();ctx.ellipse(0,0,r*2.4,r,0,0,7);ctx.fill();ctx.strokeStyle='#f6d79d99';ctx.beginPath();ctx.moveTo(-r*1.6,0);ctx.lineTo(r*1.6,0);ctx.stroke();}
+      else if(k==='sakura'){ctx.rotate(p.angle+Math.sin(t*.001*spd+p.phase)*.8);ctx.scale(.6+.4*Math.abs(Math.sin(t*.0009*spd+p.phase)),1);ctx.fillStyle=['#ffd3e4','#f4a8c9','#ffedf5'][Math.floor(p.phase)%3];ctx.beginPath();ctx.moveTo(0,r*2);ctx.bezierCurveTo(-r*2,-r*.1,-r*1.6,-r*2,0,-r*1.15);ctx.bezierCurveTo(r*1.6,-r*2,r*2,-r*.1,0,r*2);ctx.fill();ctx.strokeStyle='#bd658d66';ctx.lineWidth=.6;ctx.stroke();}
       else if(k==='rain'){ctx.strokeStyle='#9fc5e4';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-2,8+r*3);ctx.stroke();}
       else if(k==='snow'){ctx.fillStyle='#effaff';ctx.beginPath();ctx.arc(0,0,r*.75,0,7);ctx.fill();}
       else{ctx.globalAlpha=a*(.25+.75*Math.abs(Math.sin(t*.0015*spd+p.phase)));ctx.shadowColor=k==='embers'?'#ff7b32':k==='stars'?'#e4f2ff':'#eaff91';ctx.shadowBlur=10*scale;ctx.fillStyle=k==='embers'?'#ff9b40':k==='stars'?'#e4f2ff':k==='pollen'?'#f8d66b':'#eaff91';ctx.beginPath();ctx.arc(0,0,r*.6,0,7);ctx.fill();}ctx.restore();}
@@ -628,7 +646,7 @@ function createAmbient(canvas, getSettings, shouldPause=()=>false){
   const poll=setInterval(wake,500);wake();
   return {wake,destroy(){dead=true;cancelAnimationFrame(raf);clearInterval(poll);resize.disconnect();document.removeEventListener('visibilitychange',wake);motion.removeEventListener?.('change',wake);ctx.clearRect(0,0,canvas.width,canvas.height);}};
 }
-const ambientNames={snow:'Neige',bubbles:'Bulles',fireflies:'Lucioles',embers:'Braises',leaves:'Feuilles',pollen:'Pollen',stars:'Étoiles',rain:'Pluie',aurora:'Aurore',lightning:'Éclairs doux'};
+const ambientNames={snow:'Neige',bubbles:'Bulles',fireflies:'Lucioles',embers:'Braises',leaves:'Feuilles',pollen:'Pollen',stars:'Étoiles',rain:'Pluie',aurora:'Aurore',lightning:'Éclairs doux',sakura:'Pétales de cerisier',frost:'Givre',storm:'Éclairs'};
 function ambientSettings(value){const v=value&&typeof value==='object'?value:{};const num=(n,d,min,max)=>typeof n==='number'&&Number.isFinite(n)?Math.min(max,Math.max(min,n)):d;return {effects:Array.isArray(v.effects)?[...new Set(v.effects.filter(k=>Object.hasOwn(ambientNames,k)))]:[],density:Math.round(num(v.density,45,5,120)),speed:num(v.speed,1,.2,3),size:num(v.size,1,.5,2.5),opacity:num(v.opacity,65,10,100),layer:v.layer==='back'?'back':'front',pause:v.pause!==false};}
 function ambientControls(container,get,set){
   const buttons=document.createElement('div');buttons.className='bp-ambient-grid';container.append(buttons);
@@ -991,6 +1009,7 @@ function ambientControls(container,get,set){
       return false;
     }
     function isProtected(el){
+      if(el.id==='livarium-blackpilot-native-return')return true;
       if(statTiles.has(el))return false;
       if(mapGraphics.has(el)||el.matches(artSelector))return true;
       const tokens=classTokens(el);
@@ -1108,6 +1127,38 @@ function ambientControls(container,get,set){
       return rules.join('\n');
     }
 
+    const CONTRAST_ATTR='data-blackpilot-contrast';
+    const popupSelector='dialog,[role="dialog"],[role="alertdialog"],[role="alert"],[aria-modal="true"],.modal,.modal-content,.modal-box,.modal-card,.popup,.popup-content,.popup-card,.dialog,.dialog-content,.toast,.toast-content,.popover,.popover-content,[id$="-modal"],[id$="-popup"],[class*="modal-content"],[class*="popup-content"]';
+    const controlSelector='button,[role="button"],input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]),select,textarea';
+    function effectiveBackground(el,p){
+      const layers=[];for(let a=el;a&&a.nodeType===1;a=a.parentElement){const st=getComputedStyle(a),c=rgb(st.backgroundColor);if(c&&c[3]>0)layers.push(c);if(c&&c[3]>=.999)break;}
+      let b=p.bg;for(const c of layers.reverse())b=mix(b,c.slice(0,3),c[3]);return b;
+    }
+    function contrastRules(p){
+      const roots=[...document.querySelectorAll(popupSelector)].filter(el=>!el.contains(host)&&!el.closest(`[${PROTECTED}]`)&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
+      const candidates=new Set(document.querySelectorAll(controlSelector));
+      for(const r of roots){candidates.add(r);for(const e of r.querySelectorAll('h1,h2,h3,h4,h5,h6,p,span,div,label,strong,b,small,a,li,button,input,select,textarea'))candidates.add(e);}
+      const rules=[],seen=new Set();let id=0;
+      for(const el of candidates){
+        if(el.contains(host)||el.closest(`[${PROTECTED}]`)||!el.getClientRects().length||getComputedStyle(el).visibility==='hidden')continue;
+        const inside=roots.some(r=>r===el||r.contains(el));
+        const control=el.matches(controlSelector),leaf=el.children.length===0||[...el.children].every(c=>c.matches('svg,img,i,icon'));
+        if(!control&&(!inside||!leaf))continue;
+        if(!control&&!el.textContent.trim())continue;
+        const st=getComputedStyle(el),b=effectiveBackground(el,p),ink=rgb(st.color);if(!ink)continue;
+        const marked=el.hasAttribute(CONTRAST_ATTR);
+        if(!marked&&contrast(mix(b,ink.slice(0,3),ink[3]),b)>=4.5)continue;
+        // For a low-contrast filled control use a stable, readable pair across states.
+        const fill=rgb(st.backgroundColor),filled=control&&fill&&fill[3]>.3;
+        const base=b,fg=readable(p.text,base,4.5);
+        el.setAttribute(CONTRAST_ATTR,String(++id));seen.add(el);
+        const sel=`[${CONTRAST_ATTR}="${id}"]${GUARD}`;
+        rules.push(`${sel}{color:${cssColor(fg)} !important;text-shadow:none !important;${filled?`background-color:${cssColor(base)} !important;background-image:none !important;`:''}}`);
+        if(filled)rules.push(`${sel}:is(:hover,:focus-visible,:active){color:${cssColor(fg)} !important;background-color:${cssColor(base)} !important;}`);
+      }
+      for(const el of document.querySelectorAll(`[${CONTRAST_ATTR}]`))if(!seen.has(el))el.removeAttribute(CONTRAST_ATTR);
+      return rules.join('\n');
+    }
     function renderPreview(){
       const p=palette(state.preset==='original'?original:state.colors),live=$t('live');
       const demo=(key,value,prop='background-color')=>{
@@ -1248,6 +1299,7 @@ function ambientControls(container,get,set){
       document.querySelectorAll(`[${ATTR}],[${PROTECTED}]`).forEach(el=>{el.removeAttribute(ATTR);el.removeAttribute(PROTECTED);});
       document.querySelectorAll(`[${STAT_ATTR}]`).forEach(el=>el.removeAttribute(STAT_ATTR));
       document.querySelectorAll(`[${ROLE_ATTR}]`).forEach(el=>el.removeAttribute(ROLE_ATTR));
+      document.querySelectorAll(`[${CONTRAST_ATTR}]`).forEach(el=>el.removeAttribute(CONTRAST_ATTR));
       statFallback.clear();nextStatId=0;
       tagged.clear();protectedNodes.clear();inlineRules.clear();nextId=0;
     }
@@ -1300,10 +1352,10 @@ function ambientControls(container,get,set){
       // First apply the normal CSS and any previously identified statistics fixes.
       // Never remove the theme during scanning; the same rules remain on hover.
       const role=p?uiRoleRules(p):'';
-      const compose=extra=>base+'\n'+extra+'\n'+role+'\n'+state.css;
+      const compose=(extra,contrastFix='')=>base+'\n'+extra+'\n'+role+'\n'+contrastFix+'\n'+state.css;
       const generated=compose(p?statRules(p,false):'');
       if(style.textContent!==generated)style.textContent=generated;
-      if(p){const corrected=compose(statRules(p));if(style.textContent!==corrected)style.textContent=corrected;}
+      if(p){const stats=statRules(p);const corrected=compose(stats);if(style.textContent!==corrected)style.textContent=corrected;const final=compose(stats,contrastRules(p));if(style.textContent!==final)style.textContent=final;}
       if(!style.sheet)tell('Le navigateur semble bloquer le CSS injecté.');
     }
     function apply(){
@@ -1358,12 +1410,41 @@ function ambientControls(container,get,set){
       host.style.background='transparent';host.style.backdropFilter='none';host.style.pointerEvents='none';back.hidden=false;back.focus();
     };
     back.onclick=()=>{host.style.cssText=previousHost;shell.style.display=previousDisplay;back.hidden=true;$t('preview').focus();};
+    // Public, read-only release manifest. No remote scripts or game data.
+    (()=>{
+      const manifest='https://augustin880.github.io/blackpilot/version.json';
+      const site='https://augustin880.github.io/blackpilot/';
+      const dismissKey='blackpilot.update.dismissed.v1';
+      const versionParts=v=>typeof v==='string'&&/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(v)?v.split('.').map(Number):null;
+      const newer=(a,b)=>{a=versionParts(a);b=versionParts(b);if(!a||!b)return false;for(let i=0;i<3;i++){if(a[i]!==b[i])return a[i]>b[i];}return false;};
+      const updateUI=document.createElement('div');updateUI.className='bp-release-check';
+      const checkButton=document.createElement('button');checkButton.type='button';checkButton.className='button secondary';checkButton.textContent='Vérifier les mises à jour';
+      const status=document.createElement('span');status.setAttribute('role','status');status.className='subtitle';updateUI.append(checkButton,status);view.append(updateUI);
+      const sheet=document.createElement('style');sheet.textContent=`.bp-release-check{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:15px 0}.bp-release-notice{position:absolute;inset:0;display:grid;place-items:center;z-index:2147483647;background:#0009;padding:16px;pointer-events:auto}.bp-release-notice[hidden]{display:none!important}.bp-release-box{width:min(430px,100%);background:#141719;color:#f5f0e5;border:1px solid #d5bb78;border-radius:14px;padding:22px;box-shadow:0 12px 50px #000b}.bp-release-box h2{color:#f5df9e;margin:0 0 10px}.bp-release-box p{color:#e8e5de;white-space:pre-wrap;overflow-wrap:anywhere}.bp-release-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.bp-release-actions a,.bp-release-actions button{background:#e8cc83;color:#171712;border:1px solid #e8cc83;border-radius:8px;padding:9px 12px;font:700 13px system-ui;text-decoration:none;cursor:pointer}.bp-release-actions button{background:#242827;color:#fff;border-color:#69716c}.bp-release-actions a:focus-visible,.bp-release-actions button:focus-visible{outline:2px solid white;outline-offset:3px}`;root.append(sheet);
+      const popup=document.createElement('div');popup.className='bp-release-notice';popup.hidden=true;
+      const box=document.createElement('div');box.className='bp-release-box';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Mise à jour BlackPilot');
+      const title=document.createElement('h2');title.textContent='Nouvelle version disponible';const detail=document.createElement('p');const actions=document.createElement('div');actions.className='bp-release-actions';
+      const link=document.createElement('a');link.href=site;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Voir la mise à jour ↗';
+      const later=document.createElement('button');later.type='button';later.textContent='Plus tard';actions.append(link,later);box.append(title,detail,actions);popup.append(box);root.append(popup);
+      let release='',busy=false,remembered='';try{remembered=localStorage.getItem(dismissKey)||'';}catch(e){}
+      const dismiss=()=>{popup.hidden=true;remembered=release;try{localStorage.setItem(dismissKey,release);}catch(e){}checkButton.focus();};later.onclick=dismiss;link.addEventListener('click',dismiss);popup.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();dismiss();}else if(e.key==='Tab'){e.preventDefault();(root.activeElement===link?later:link).focus();}});
+      async function check(manual=false){
+        if(busy||!host.isConnected)return;busy=true;checkButton.disabled=true;if(manual)status.textContent='Vérification…';
+        const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
+        try{const response=await fetch(manifest,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(!versionParts(data.version))throw Error('Version invalide');if(!host.isConnected)return;
+          if(data.enabled!==false&&newer(data.version,VERSION)){release=data.version;status.textContent='Version '+release+' disponible.';if(manual||remembered!==release){detail.textContent='Version '+release+' disponible (installée : '+VERSION+').'+(typeof data.message==='string'&&data.message.trim()?'\n\n'+data.message.slice(0,600):'');popup.hidden=false;link.focus();}}
+          else {popup.hidden=true;status.textContent=data.enabled===false?'Notifications de mise à jour désactivées.':'BlackPilot est à jour.';}
+        }catch(e){if(host.isConnected)status.textContent='Vérification indisponible. Consulte le site / màj.';}
+        finally{clearTimeout(timeout);busy=false;checkButton.disabled=false;}
+      }
+      checkButton.onclick=()=>check(true);queueMicrotask(()=>check());const poll=setInterval(()=>{if(!host.isConnected){clearInterval(poll);return;}if(!document.hidden)check();},15*60*1000);
+      const detach=new MutationObserver(()=>{if(!host.isConnected){clearInterval(poll);detach.disconnect();}});detach.observe(document.body,{childList:true});
+    })();
     sync();renderPreview();queueMicrotask(()=>{if(host.isConnected)apply();});
   })();
   // BLACKPILOT_THEMES_END
   const $ = id => root.getElementById(id);
-  // L'URL est intégrée au favori depuis la page qui l'a installé ; aucun accès
-  // externe n'est effectué tant que le joueur ne clique pas sur le lien.
+  // URL publique fixe ; le module thèmes consulte uniquement version.json pour les mises à jour.
   const updateLink = root.getElementById('bp-website');
   if (/^https:\/\/[^\s]+$/i.test(SITE_URL)) {
     updateLink.href = SITE_URL;
@@ -1651,6 +1732,7 @@ function ambientControls(container,get,set){
     const back=document.createElement('button');
     back.type='button';back.id='livarium-blackpilot-native-return';
     back.style.cssText='position:fixed;right:18px;bottom:18px;z-index:2147483647;border:1px solid #d6bd81;border-radius:12px;padding:13px 18px;font:700 14px system-ui;color:#17291f;background:#f1ddaa;box-shadow:0 6px 26px #0008;cursor:pointer';
+    back.style.setProperty('color','#17291f','important');back.style.setProperty('background','#f1ddaa','important');back.style.setProperty('border-color','#d6bd81','important');
     back.textContent='← Retour à BlackPilot · Replay sans dépense';
     back.onclick=stopNativeReplay;
     nativeReturn=back;
