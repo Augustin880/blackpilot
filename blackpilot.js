@@ -522,14 +522,24 @@ input::placeholder{color:#686a75}
 @media (prefers-reduced-motion:reduce){.shell,.view:not([hidden]){animation:none}}
 
 /* BLACKPILOT_RANK_DELTA_CSS_START */
-#view-rank .line{grid-template-columns: minmax(65px,90px) minmax(0,1fr) minmax(90px,150px)}
-#view-rank .pos,#view-rank .value{display:flex;align-items:center;gap:8px;white-space:nowrap;min-width:0}
-#view-rank .pos{justify-content:center}
-#view-rank .value{justify-content:flex-end;flex-wrap:wrap;column-gap:8px;row-gap:2px}
+#view-rank .line{grid-template-columns:minmax(74px,104px) minmax(0,1fr) minmax(112px,170px)}
+#view-rank .pos,#view-rank .value{display:grid;align-items:center;white-space:nowrap;min-width:0;font-variant-numeric:tabular-nums}
+#view-rank .pos{grid-template-columns:42px 18px;justify-content:center;column-gap:4px}
+#view-rank .value{grid-template-columns:34px minmax(58px,1fr);justify-content:end;column-gap:8px}
+#view-rank .bp-rank-pos-main,#view-rank .bp-rank-value-main{display:block;min-width:0}
+#view-rank .bp-rank-pos-main{text-align:right}
+#view-rank .bp-rank-value-main{text-align:right}
+#view-rank .bp-rank-pos-delta,#view-rank .bp-rank-value-delta{display:flex;align-items:center;justify-content:flex-start;min-width:0}
+#view-rank .bp-rank-value-delta{justify-content:flex-end}
 #view-rank .bp-rank-delta{font-size:11px;line-height:1.35;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 #view-rank .bp-rank-delta.up{color:#86e5a5}
 #view-rank .bp-rank-delta.down{color:#ff929a}
-@media(max-width:540px){#view-rank .line{grid-template-columns:61px minmax(0,1fr) 93px;gap:6px;padding:8px 3px}#view-rank .pos{gap:4px}#view-rank .bp-rank-delta{font-size:10px}}
+@media(max-width:540px){
+  #view-rank .line{grid-template-columns:69px minmax(0,1fr) 116px;gap:6px;padding:8px 3px}
+  #view-rank .pos{grid-template-columns:38px 16px;column-gap:3px}
+  #view-rank .value{grid-template-columns:30px minmax(52px,1fr);column-gap:6px}
+  #view-rank .bp-rank-delta{font-size:10px}
+}
 /* BLACKPILOT_RANK_DELTA_CSS_END */
     </style>
     <section class="shell" role="dialog" aria-modal="true" aria-label="Livarium BlackPilot">
@@ -2047,14 +2057,12 @@ function ambientControls(container,get,set){
   function bpRankSave(which,entry){
     bpRankPrevious.set(which,entry);
     try{
-      // Never store or restore HTML, credentials, or other RPC metadata.
       localStorage.setItem(bpRankStoragePrefix+which,JSON.stringify({schema:1,signature:entry.signature,snapshot:[...entry.snapshot],deltas:[...entry.deltas],at:entry.at,compared:entry.compared}));
     }catch(_){/* Storage unavailable: keep working in memory for this session. */}
   }
   let bpRankVisible = null;
   let bpRankRequest = 0;
   function bpRankIdentity(row){
-    // Use an ID if the RPC supplies one, otherwise the exact pseudo.
     for(const field of ['user_id','player_id','profile_id','id']){
       if((typeof row[field]==='string'&&row[field].trim()) || (typeof row[field]==='number'&&Number.isFinite(row[field])))return field+':'+String(row[field]);
     }
@@ -2074,8 +2082,6 @@ function ambientControls(container,get,set){
     return result;
   }
   function bpRankSignature(rows){
-    // Compare every displayed row, ignoring RPC ordering among identical ranks
-    // and irrelevant metadata. Numeric strings and numbers are equivalent.
     return JSON.stringify(rows.map(r=>JSON.stringify([
       bpRankIdentity(r),String(r.pseudo||'Joueur'),
       bpRankNumber(r.rank),bpRankNumber(r.value)
@@ -2097,7 +2103,7 @@ function ambientControls(container,get,set){
   function bpRankRender(rows,entry){
     const html=rows.map(r=>{
       const delta=entry.deltas.get(bpRankIdentity(r))||{rank:0,value:0};
-      return `<div class="line ${r.is_me?'self':''}"><span class="pos">${safe(r.rank)}${bpRankChange(delta.rank,true)}</span><span class="nickname">${safe(r.pseudo||'Joueur')}${r.is_me?' · toi':''}</span><span class="value">${fmt(r.value)}${bpRankChange(delta.value,false)}</span></div>`;
+      return `<div class="line ${r.is_me?'self':''}"><span class="pos"><span class="bp-rank-pos-main">${safe(r.rank)}</span><span class="bp-rank-pos-delta">${bpRankChange(delta.rank,true)}</span></span><span class="nickname">${safe(r.pseudo||'Joueur')}${r.is_me?' · toi':''}</span><span class="value"><span class="bp-rank-value-delta">${bpRankChange(delta.value,false)}</span><span class="bp-rank-value-main">${fmt(r.value)}</span></span></div>`;
     }).join('');
     const mine=rows.find(r=>r.is_me),changed=entry.deltas.size;
     const comparison=entry.compared?(changed?` · ${changed} joueur(s) avec évolution`:' · Aucun écart comparable'):' · Premier chargement';
@@ -2125,8 +2131,6 @@ function ambientControls(container,get,set){
       if(rows.some(r=>bpRankNumber(r.rank)===null||bpRankNumber(r.value)===null))throw Error('Classement incomplet.');
       const signature=bpRankSignature(rows),previous=bpRankGet(which);
       if(previous?.signature===signature){
-        // Identical: restore the display after reopening, but never rewrite storage,
-        // clear the deltas, or advance the baseline/date.
         const self=JSON.stringify(rows.filter(r=>r.is_me).map(r=>[bpRankIdentity(r),bpRankNumber(r.rank)]).sort());
         const needsRender=!previous.html||previous.self!==self;
         if(needsRender){bpRankRender(rows,previous);previous.self=self;}
@@ -2143,7 +2147,6 @@ function ambientControls(container,get,set){
       const entry=bpRankRender(rows,{signature,snapshot:current,deltas,at:Date.now(),compared:!!previous});
       entry.self=JSON.stringify(rows.filter(r=>r.is_me).map(r=>[bpRankIdentity(r),bpRankNumber(r.rank)]).sort());
       box.innerHTML=entry.html;status.textContent=entry.status;
-      // Only a distinct valid response becomes the new persisted baseline.
       bpRankSave(which,entry);
       lastRanking=rows;
     }catch(e){if(request===bpRankRequest&&which===rankMetric)status.textContent='Impossible de lire le classement : '+e.message;}
