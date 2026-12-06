@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const ID = 'livarium-blackpilot-dec2026';
-  const VERSION = '1.4.1';
+  const VERSION = '__BLACKPILOT_VERSION__';
   // Remplacé par l'adresse du site lors de l'installation depuis GitHub Pages.
   const SITE_URL = 'https://augustin880.github.io/blackpilot/';
   if (!/^(?:www\.)?livarium\.fr$/i.test(location.hostname)) {
@@ -521,6 +521,16 @@ input::placeholder{color:#686a75}
 }
 @media (prefers-reduced-motion:reduce){.shell,.view:not([hidden]){animation:none}}
 
+/* BLACKPILOT_RANK_DELTA_CSS_START */
+#view-rank .line{grid-template-columns: minmax(65px,90px) minmax(0,1fr) minmax(90px,150px)}
+#view-rank .pos,#view-rank .value{display:flex;align-items:center;gap:8px;white-space:nowrap;min-width:0}
+#view-rank .pos{justify-content:center}
+#view-rank .value{justify-content:flex-end;flex-wrap:wrap;column-gap:8px;row-gap:2px}
+#view-rank .bp-rank-delta{font-size:11px;line-height:1.35;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+#view-rank .bp-rank-delta.up{color:#86e5a5}
+#view-rank .bp-rank-delta.down{color:#ff929a}
+@media(max-width:540px){#view-rank .line{grid-template-columns:61px minmax(0,1fr) 93px;gap:6px;padding:8px 3px}#view-rank .pos{gap:4px}#view-rank .bp-rank-delta{font-size:10px}}
+/* BLACKPILOT_RANK_DELTA_CSS_END */
     </style>
     <section class="shell" role="dialog" aria-modal="true" aria-label="Livarium BlackPilot">
       <header class="head">
@@ -2007,22 +2017,96 @@ function ambientControls(container,get,set){
     const picks=[bestFree&&('Charges : '+bestFree.label+' ('+pct(bestFree.probability)+')'),bestGold&&('Graines : '+bestGold.label+' ('+pct(bestGold.probability)+')')].filter(Boolean);
     $('recommend').textContent=picks.join(' · ')||'Aucune nouvelle '+goal.short+' possible avec les ressources disponibles.';
   }
+  // BLACKPILOT_RANK_DELTA_START
+  // Session-only: one previous successful snapshot for each metric, never localStorage.
+  const bpRankPrevious = new Map();
+  let bpRankVisible = null;
+  let bpRankRequest = 0;
+  function bpRankIdentity(row){
+    // Use an ID if the RPC supplies one, otherwise the exact pseudo.
+    for(const field of ['user_id','player_id','profile_id','id']){
+      if((typeof row[field]==='string'&&row[field].trim()) || (typeof row[field]==='number'&&Number.isFinite(row[field])))return field+':'+String(row[field]);
+    }
+    return typeof row.pseudo==='string'&&row.pseudo.trim()?'pseudo:'+row.pseudo:(row.is_me?'self':null);
+  }
+  function bpRankNumber(value){
+    if(value===null||value===undefined||typeof value==='boolean'||(typeof value==='string'&&!value.trim()))return null;
+    const n=Number(value);return Number.isSafeInteger(n)?n:null;
+  }
+  function bpRankSnapshot(rows){
+    const result=new Map(),ambiguous=new Set();
+    for(const row of rows){
+      const key=bpRankIdentity(row);if(!key||ambiguous.has(key))continue;
+      if(result.has(key)){result.delete(key);ambiguous.add(key);continue;}
+      result.set(key,{rank:bpRankNumber(row.rank),value:bpRankNumber(row.value)});
+    }
+    return result;
+  }
+  function bpRankSignature(rows){
+    // Compare every displayed row, ignoring RPC ordering among identical ranks
+    // and irrelevant metadata. Numeric strings and numbers are equivalent.
+    return JSON.stringify(rows.map(r=>JSON.stringify([
+      bpRankIdentity(r),String(r.pseudo||'Joueur'),Boolean(r.is_me),
+      bpRankNumber(r.rank),bpRankNumber(r.value)
+    ])).sort());
+  }
+  function bpRankDiff(now,before){
+    if(!now||!before)return {rank:0,value:0};
+    return {
+      rank:now.rank!==null&&before.rank!==null?before.rank-now.rank:0,
+      value:now.value!==null&&before.value!==null?now.value-before.value:0
+    };
+  }
+  function bpRankChange(n,position){
+    if(!n)return '';
+    const amount=fmt(Math.abs(n));
+    const label=position?(n>0?'Places gagnées : ':'Places perdues : ')+amount:(n>0?'Gain : ':'Baisse : ')+amount;
+    return `<span class="bp-rank-delta ${n>0?'up':'down'}" title="${safe(label)}" aria-label="${safe(label)}">${position?(n>0?'↑':'↓'):(n>0?'+':'−')}${safe(amount)}</span>`;
+  }
   async function loadLeaderboard(force=false){
-    const box=$('rank-list');const status=$('rank-status');
-    if(typeof window.LivariumAuth?.rpc!=='function'){status.textContent='Fonction leaderboard indisponible dans cette session.';return;}
-    const which=rankMetric;
+    const box=$('rank-list'),status=$('rank-status');
+    const which=rankMetric,request=++bpRankRequest;
+    if(typeof window.LivariumAuth?.rpc!=='function'){$('rank-refresh').disabled=false;status.textContent='Fonction leaderboard indisponible dans cette session.';return;}
     $('rank-refresh').disabled=true;
-    status.textContent='Chargement de '+metrics[which].toLowerCase()+'…';
+    const cached=bpRankPrevious.get(which);
+    // Restore the last rendered result immediately on a category change.
+    if(bpRankVisible!==which){
+      box.innerHTML=cached?.html||'';
+      status.textContent=cached?.status||('Chargement de '+metrics[which].toLowerCase()+'…');
+      bpRankVisible=which;
+    }
     try{
       const rows=await window.LivariumAuth.rpc('leaderboard',{metric:which});
-      if(which!==rankMetric)return;
-      if(!Array.isArray(rows))throw Error('Réponse de classement inattendue.');
+      // Ignore late responses, including A → B → A races.
+      if(request!==bpRankRequest||which!==rankMetric||!host.isConnected)return;
+      if(!Array.isArray(rows)||rows.some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw Error('Réponse de classement inattendue.');
+      if(rows.some(r=>bpRankNumber(r.rank)===null||bpRankNumber(r.value)===null))throw Error('Classement incomplet.');
+      const signature=bpRankSignature(rows),previous=bpRankPrevious.get(which);
+      if(previous?.signature===signature){
+        // No real change: do not touch the previous snapshot, deltas or HTML.
+        if(status.textContent!==previous.status)status.textContent=previous.status;
+        return;
+      }
+      const current=bpRankSnapshot(rows);
+      let changed=0;
+      const html=rows.map(r=>{
+        const key=bpRankIdentity(r),delta=bpRankDiff(current.get(key),previous?.snapshot.get(key));
+        if(delta.rank||delta.value)changed++;
+        return `<div class="line ${r.is_me?'self':''}"><span class="pos">${safe(r.rank)}${bpRankChange(delta.rank,true)}</span><span class="nickname">${safe(r.pseudo||'Joueur')}${r.is_me?' · toi':''}</span><span class="value">${fmt(r.value)}${bpRankChange(delta.value,false)}</span></div>`;
+      }).join('');
+      const rendered=html||'Aucun joueur classé.';
+      const mine=rows.find(r=>r.is_me);
+      const comparison=previous?(changed?` · ${changed} joueur(s) avec évolution`:' · Aucun écart comparable'):' · Premier chargement';
+      const message=`${rows.length} joueurs affichés · ${mine?'ta place : '+mine.rank:'ta place non indiquée'} · ${new Date().toLocaleTimeString('fr-BE')}${comparison}`;
+      box.innerHTML=rendered;
+      status.textContent=message;
+      // Only a distinct valid response becomes the new baseline.
+      bpRankPrevious.set(which,{signature,snapshot:current,html:rendered,status:message});
       lastRanking=rows;
-      box.innerHTML=rows.length?rows.map(r=>`<div class="line ${r.is_me?'self':''}"><span class="pos">${safe(r.rank)}</span><span class="nickname">${safe(r.pseudo||'Joueur')}${r.is_me?' · toi':''}</span><span class="value">${fmt(r.value)}</span></div>`).join(''):'Aucun joueur classé.';
-      const mine=rows.find(r=>r.is_me);status.textContent=`${rows.length} joueurs affichés · ${mine?'ta place : '+mine.rank:'ta place non indiquée'} · ${new Date().toLocaleTimeString('fr-BE')}`;
-    }catch(e){status.textContent='Impossible de lire le classement : '+e.message;}
-    finally{$('rank-refresh').disabled=false;}
+    }catch(e){if(request===bpRankRequest&&which===rankMetric)status.textContent='Impossible de lire le classement : '+e.message;}
+    finally{if(request===bpRankRequest)$('rank-refresh').disabled=false;}
   }
+  // BLACKPILOT_RANK_DELTA_END
   $('metrics').innerHTML=Object.entries(metrics).map(([key,label])=>`<button class="chip" data-m="${key}" aria-pressed="${key==='species'}">${label}</button>`).join('');
   $('metrics').addEventListener('click',event=>{
     const b=event.target.closest('button[data-m]');if(!b)return;
