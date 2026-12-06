@@ -2018,8 +2018,39 @@ function ambientControls(container,get,set){
     $('recommend').textContent=picks.join(' · ')||'Aucune nouvelle '+goal.short+' possible avec les ressources disponibles.';
   }
   // BLACKPILOT_RANK_DELTA_START
-  // Session-only: one previous successful snapshot for each metric, never localStorage.
+  // One last distinct snapshot per metric, persisted on this browser and origin.
+  const bpRankStoragePrefix = 'blackpilot.ranking.v1:';
   const bpRankPrevious = new Map();
+  function bpRankReadPairs(items){
+    if(!Array.isArray(items))throw Error('Classement local invalide');
+    const result=new Map();
+    for(const entry of items){
+      if(!Array.isArray(entry)||entry.length!==2)throw Error('Entrée locale invalide');
+      const [key,data]=entry;
+      if(typeof key!=='string'||!key||result.has(key)||!data||!Number.isSafeInteger(data.rank)||!Number.isSafeInteger(data.value))throw Error('Valeurs locales invalides');
+      result.set(key,{rank:data.rank,value:data.value});
+    }
+    return result;
+  }
+  function bpRankGet(which){
+    if(bpRankPrevious.has(which))return bpRankPrevious.get(which);
+    try{
+      const raw=JSON.parse(localStorage.getItem(bpRankStoragePrefix+which)||'null');
+      if(!raw||raw.schema!==1||typeof raw.signature!=='string'||!Number.isSafeInteger(raw.at)||raw.at<0||raw.at>8640000000000000||typeof raw.compared!=='boolean')return undefined;
+      const snapshot=bpRankReadPairs(raw.snapshot),deltas=bpRankReadPairs(raw.deltas);
+      if([...deltas.keys()].some(key=>!snapshot.has(key)))return undefined;
+      const cached={signature:raw.signature,snapshot,deltas,at:raw.at,compared:raw.compared};
+      bpRankPrevious.set(which,cached);
+      return cached;
+    }catch(_){return undefined;}
+  }
+  function bpRankSave(which,entry){
+    bpRankPrevious.set(which,entry);
+    try{
+      // Never store or restore HTML, credentials, or other RPC metadata.
+      localStorage.setItem(bpRankStoragePrefix+which,JSON.stringify({schema:1,signature:entry.signature,snapshot:[...entry.snapshot],deltas:[...entry.deltas],at:entry.at,compared:entry.compared}));
+    }catch(_){/* Storage unavailable: keep working in memory for this session. */}
+  }
   let bpRankVisible = null;
   let bpRankRequest = 0;
   function bpRankIdentity(row){
@@ -2046,7 +2077,7 @@ function ambientControls(container,get,set){
     // Compare every displayed row, ignoring RPC ordering among identical ranks
     // and irrelevant metadata. Numeric strings and numbers are equivalent.
     return JSON.stringify(rows.map(r=>JSON.stringify([
-      bpRankIdentity(r),String(r.pseudo||'Joueur'),Boolean(r.is_me),
+      bpRankIdentity(r),String(r.pseudo||'Joueur'),
       bpRankNumber(r.rank),bpRankNumber(r.value)
     ])).sort());
   }
@@ -2063,45 +2094,57 @@ function ambientControls(container,get,set){
     const label=position?(n>0?'Places gagnées : ':'Places perdues : ')+amount:(n>0?'Gain : ':'Baisse : ')+amount;
     return `<span class="bp-rank-delta ${n>0?'up':'down'}" title="${safe(label)}" aria-label="${safe(label)}">${position?(n>0?'↑':'↓'):(n>0?'+':'−')}${safe(amount)}</span>`;
   }
+  function bpRankRender(rows,entry){
+    const html=rows.map(r=>{
+      const delta=entry.deltas.get(bpRankIdentity(r))||{rank:0,value:0};
+      return `<div class="line ${r.is_me?'self':''}"><span class="pos">${safe(r.rank)}${bpRankChange(delta.rank,true)}</span><span class="nickname">${safe(r.pseudo||'Joueur')}${r.is_me?' · toi':''}</span><span class="value">${fmt(r.value)}${bpRankChange(delta.value,false)}</span></div>`;
+    }).join('');
+    const mine=rows.find(r=>r.is_me),changed=entry.deltas.size;
+    const comparison=entry.compared?(changed?` · ${changed} joueur(s) avec évolution`:' · Aucun écart comparable'):' · Premier chargement';
+    const date=new Date(entry.at).toLocaleString('fr-BE');
+    entry.html=html||'Aucun joueur classé.';
+    entry.status=`${rows.length} joueurs affichés · ${mine?'ta place : '+mine.rank:'ta place non indiquée'} · ${date}${comparison}`;
+    return entry;
+  }
   async function loadLeaderboard(force=false){
     const box=$('rank-list'),status=$('rank-status');
     const which=rankMetric,request=++bpRankRequest;
     if(typeof window.LivariumAuth?.rpc!=='function'){$('rank-refresh').disabled=false;status.textContent='Fonction leaderboard indisponible dans cette session.';return;}
     $('rank-refresh').disabled=true;
-    const cached=bpRankPrevious.get(which);
-    // Restore the last rendered result immediately on a category change.
-    if(bpRankVisible!==which){
+    const cached=bpRankGet(which);
+    const switched=bpRankVisible!==which;
+    if(switched){
       box.innerHTML=cached?.html||'';
       status.textContent=cached?.status||('Chargement de '+metrics[which].toLowerCase()+'…');
       bpRankVisible=which;
     }
     try{
       const rows=await window.LivariumAuth.rpc('leaderboard',{metric:which});
-      // Ignore late responses, including A → B → A races.
       if(request!==bpRankRequest||which!==rankMetric||!host.isConnected)return;
       if(!Array.isArray(rows)||rows.some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw Error('Réponse de classement inattendue.');
       if(rows.some(r=>bpRankNumber(r.rank)===null||bpRankNumber(r.value)===null))throw Error('Classement incomplet.');
-      const signature=bpRankSignature(rows),previous=bpRankPrevious.get(which);
+      const signature=bpRankSignature(rows),previous=bpRankGet(which);
       if(previous?.signature===signature){
-        // No real change: do not touch the previous snapshot, deltas or HTML.
+        // Identical: restore the display after reopening, but never rewrite storage,
+        // clear the deltas, or advance the baseline/date.
+        const self=JSON.stringify(rows.filter(r=>r.is_me).map(r=>[bpRankIdentity(r),bpRankNumber(r.rank)]).sort());
+        const needsRender=!previous.html||previous.self!==self;
+        if(needsRender){bpRankRender(rows,previous);previous.self=self;}
+        if(needsRender||switched)box.innerHTML=previous.html;
         if(status.textContent!==previous.status)status.textContent=previous.status;
+        lastRanking=rows;
         return;
       }
-      const current=bpRankSnapshot(rows);
-      let changed=0;
-      const html=rows.map(r=>{
-        const key=bpRankIdentity(r),delta=bpRankDiff(current.get(key),previous?.snapshot.get(key));
-        if(delta.rank||delta.value)changed++;
-        return `<div class="line ${r.is_me?'self':''}"><span class="pos">${safe(r.rank)}${bpRankChange(delta.rank,true)}</span><span class="nickname">${safe(r.pseudo||'Joueur')}${r.is_me?' · toi':''}</span><span class="value">${fmt(r.value)}${bpRankChange(delta.value,false)}</span></div>`;
-      }).join('');
-      const rendered=html||'Aucun joueur classé.';
-      const mine=rows.find(r=>r.is_me);
-      const comparison=previous?(changed?` · ${changed} joueur(s) avec évolution`:' · Aucun écart comparable'):' · Premier chargement';
-      const message=`${rows.length} joueurs affichés · ${mine?'ta place : '+mine.rank:'ta place non indiquée'} · ${new Date().toLocaleTimeString('fr-BE')}${comparison}`;
-      box.innerHTML=rendered;
-      status.textContent=message;
-      // Only a distinct valid response becomes the new baseline.
-      bpRankPrevious.set(which,{signature,snapshot:current,html:rendered,status:message});
+      const current=bpRankSnapshot(rows),deltas=new Map();
+      for(const [key,now] of current){
+        const delta=bpRankDiff(now,previous?.snapshot.get(key));
+        if(delta.rank||delta.value)deltas.set(key,delta);
+      }
+      const entry=bpRankRender(rows,{signature,snapshot:current,deltas,at:Date.now(),compared:!!previous});
+      entry.self=JSON.stringify(rows.filter(r=>r.is_me).map(r=>[bpRankIdentity(r),bpRankNumber(r.rank)]).sort());
+      box.innerHTML=entry.html;status.textContent=entry.status;
+      // Only a distinct valid response becomes the new persisted baseline.
+      bpRankSave(which,entry);
       lastRanking=rows;
     }catch(e){if(request===bpRankRequest&&which===rankMetric)status.textContent='Impossible de lire le classement : '+e.message;}
     finally{if(request===bpRankRequest)$('rank-refresh').disabled=false;}
