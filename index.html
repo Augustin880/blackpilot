@@ -28,9 +28,6 @@
               <li><span class="step-number">03</span><span>Connecte-toi sur <a href="https://livarium.fr/" target="_blank" rel="noopener noreferrer">livarium.fr</a>, puis clique sur le favori.</span></li>
             </ol>
             <button type="button" class="subtle-link" id="copy-bookmark" disabled>Copier l’URL du favori <span aria-hidden="true">↗</span></button>
-            <ol class="install-list install-last" start="3">
-              <li><span class="step-number">04</span><span>Mises-à-jour non automatique. Il faut refaire cette manipulation à chaque mise-à-jour de l'addon.</span></li>
-            </ol>
             <p class="inline-feedback" id="copy-message" role="status" aria-live="polite"></p>
           </div>
         </div>
@@ -66,7 +63,6 @@
     <section class="usage" id="interactive-demos" aria-labelledby="interactive-title">
       <div class="section-heading"><span class="section-index">01 /</span><h2 id="interactive-title">démo<span class="brand-star">.</span></h2></div>
       <p>Teste les thèmes et effets d’ambiance, sans installer BlackPilot.</p>
-      <p>L’addon consulte le fichier public de version pour signaler les mises à jour. Aucune donnée de jeu n’est envoyée.</p>
       <p><a href="./demo.html">Ouvrir la démo en plein écran ↗</a></p>
       <iframe id="bp-public-demo" src="./demo.html" title="Démonstration interactive des thèmes et effets d’ambiance" loading="lazy" style="width:100%;height:1050px;border:1px solid #363a36;border-radius:12px;display:block;margin:20px 0"></iframe>
       <script>(()=>{const f=document.getElementById('bp-public-demo');let observer;f.addEventListener('load',()=>{try{observer?.disconnect();const body=f.contentDocument.body;const resize=()=>{f.style.height=Math.ceil(body.getBoundingClientRect().height+12)+'px';};observer=new ResizeObserver(resize);observer.observe(body);resize();}catch(e){}});})();</script>
