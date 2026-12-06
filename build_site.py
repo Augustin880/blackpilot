@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """BlackPilot: version.json is the single source of release version information."""
 import argparse
+import base64
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -31,6 +33,10 @@ def read_manifest(root):
         raise ValueError('version.json : enabled doit être true ou false.')
     if 'message' in data and not isinstance(data['message'], str):
         raise ValueError('version.json : message doit être une chaîne.')
+    if 'autoUpdate' in data and not isinstance(data['autoUpdate'], bool):
+        raise ValueError('version.json : autoUpdate doit être true ou false.')
+    if any(len(part)>5 for part in data['version'].split('.')):
+        raise ValueError('version.json : composant de version trop grand.')
     return data['version']
 
 def templates(root):
@@ -57,6 +63,17 @@ def build(root, out, initialize=False):
     if not (root / 'assets').is_dir():
         raise ValueError('Dossier assets absent.')
     source = temp['blackpilot.js'].replace(TOKEN, version)
+    # The permanent launcher embeds a known-working release, while the remote
+    # release only registers a callable on its own script tag. No eval or remote URL from JSON.
+    loader = (root / 'autoupdate-loader.js').read_text(encoding='utf-8-sig')
+    if loader.count('__BP_LOADER_VERSION__') != 1 or loader.count('/*__BP_BUNDLED_SOURCE__*/') != 1:
+        raise ValueError('Jetons du lanceur introuvables ou ambigus.')
+    loader = loader.replace('__BP_LOADER_VERSION__', version).replace('/*__BP_BUNDLED_SOURCE__*/', '\n'+source+'\n')
+    release = "(() => { const tag = document.currentScript; if (!tag) return; tag.__blackpilotRelease = {version: " + json.dumps(version) + ", run: () => {\n" + source + "\n}}; })();\n"
+    release_bytes = release.encode('utf-8')
+    manifest = json.loads((root / 'version.json').read_text(encoding='utf-8-sig'))
+    manifest.setdefault('autoUpdate', True)
+    manifest['integrity'] = 'sha256-' + base64.b64encode(hashlib.sha256(release_bytes).digest()).decode('ascii')
     embedded = json.dumps(source, ensure_ascii=True).replace('<', r'\u003c')
     index = temp['index.html'].replace(TOKEN, version)
     installer = temp['installer.html'].replace(TOKEN, version)
@@ -76,6 +93,10 @@ def build(root, out, initialize=False):
                 shutil.copyfile(root/name, stage/name)
         for name, value in {'blackpilot.js':source,'index.html':index,'installer.html':installer}.items():
             (stage/name).write_text(value,encoding='utf-8')
+        (stage/'bookmarklet.js').write_text(loader,encoding='utf-8')
+        (stage/'releases').mkdir()
+        (stage/'releases'/f'{version}.js').write_bytes(release_bytes)
+        (stage/'version.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
         shutil.copytree(root/'assets',stage/'assets')
         (stage/'.nojekyll').touch()
         (stage/'.blackpilot-build').touch()

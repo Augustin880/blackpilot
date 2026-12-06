@@ -1,5 +1,6 @@
 {
   "version": "1.5.0",
   "enabled": true,
-  "message": "NOUVEAU: retrouvez vos statistiques dans la page Analyse en dessous de 'Mon Album'"
+  "message": "NOUVEAU: retrouvez vos statistiques dans la page Analyse en dessous de 'Mon Album'",
+  "autoUpdate": true
 }

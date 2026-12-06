@@ -23,17 +23,17 @@
 
   async function prepare() {
     try {
-      const response = await fetch('./blackpilot.js', { cache: 'no-cache' });
+      const response = await fetch('./bookmarklet.js', { cache: 'no-cache' });
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const downloadedSource = await response.text();
       const siteURL = new URL('./', window.location.href).href;
       const source = downloadedSource.replace('__BLACKPILOT_SITE_URL__', siteURL);
-      if (!source.includes('livarium-blackpilot-dec2026')) throw new Error('Script inattendu');
+      if (!source.includes('__blackpilotPermanentLauncherV1')) throw new Error('Script inattendu');
       bookmarkURL = 'javascript:' + encodeURIComponent(source);
       bookmark.href = bookmarkURL;
       bookmark.classList.remove('is-loading');
       copy.disabled = false;
-      status.textContent = 'Prêt à glisser';
+      status.textContent = 'Prêt à glisser · mises à jour automatiques';
     } catch (error) {
       bookmark.classList.remove('is-loading');
       bookmark.href = './installer.html';
