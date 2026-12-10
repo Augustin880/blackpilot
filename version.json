@@ -1,6 +1,6 @@
 {
-  "version": "1.5.1",
+  "version": "1.5.2",
   "enabled": true,
-  "message": "NOUVEAU: retrouvez vos statistiques dans la page Analyse en dessous de 'Mon Album'",
+  "message": "Compatible avec les règles Livarium V2 : Mégalodon, probabilités mythiques actualisées et arrêt en cas de client obsolète.",
   "autoUpdate": true
 }

@@ -1,2 +1,5 @@
 /_site/
 .blackpilot-*-backup/
+__pycache__/
+*.pyc
+/test-results.json

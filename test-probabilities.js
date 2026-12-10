@@ -1,4 +1,7 @@
-const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),M=require('./analysis-engine.js');
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const addon=fs.readFileSync(require('path').join(__dirname,'blackpilot.js'),'utf8');
+const engine=addon.split('const BPAnalysisMath = ')[1].split('\n(()=>{')[0];
+const M=vm.runInNewContext('const BPAnalysisMath = '+engine+';BPAnalysisMath');
 // Load ONLY the published rules and catalogue from the user's local source.
 const source=fs.readFileSync(process.argv[2],'utf8');
 const catalog=source.slice(source.indexOf('  , ANIMALS = ')+14,source.indexOf('  , BIO = ANIMALS.filter'));
@@ -8,7 +11,13 @@ let seed=12345678;function rng(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;r
 const math=Object.create(Math);math.random=rng;
 const ctx=vm.createContext({CREDITS:{},Math:math});
 vm.runInContext(rules+';\nconst ANIMALS='+catalog+';\nconst BIO=ANIMALS.filter(e=>!e.x&&!e.z),HEX=ANIMALS.filter(e=>e.x),EXT=ANIMALS.filter(e=>e.z),BIOHEX=BIO.concat(HEX);\n'+draw+'\nglobalThis.A=ANIMALS;globalThis.draw=openBooster;',ctx);
-const animals=ctx.A;assert.equal(animals.length,850);
+const animals=ctx.A;assert.equal(animals.length,851);
+const meta=JSON.parse(addon.match(/const CARD_META=(\[.*?\]);/)[1]);
+const rarities=addon.match(/const RARITIES='([curelm]+)'/)[1];
+assert.equal(meta.length,animals.length);assert.equal(rarities.length,animals.length);
+for(const a of animals){assert.equal(meta[a.id][0],a.n);assert.equal(meta[a.id][1],a.s);assert.equal(meta[a.id][2],a.ph||null);assert.equal(rarities[a.id],a.r);}
+assert.equal(M.weights.base.m,.15);assert.equal(M.weights.rare.m,.37);assert.equal(M.weights.gold.m,1.25);
+assert.equal(animals.filter(a=>a.z).length,251);
 const report=[];
 for(const pack of ['bio','hex','ext','gold-bio','gold-hex','gold-ext','gold-mix']){
  const kind=pack.replace('gold-',''),gold=pack.startsWith('gold-');
