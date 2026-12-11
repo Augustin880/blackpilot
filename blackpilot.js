@@ -612,23 +612,28 @@ input::placeholder{color:#686a75}
   // BLACKPILOT_THEMES_START — independent, local-only appearance module.
   (() => {
 // Shared decorative renderer: no game API, no clicks, no per-frame DOM changes.
-function createAmbient(canvas, getSettings, shouldPause=()=>false){
+function createAmbient(canvas, getSettings, shouldPause=()=>false, getQuality=()=>({fps:30,dpr:1.5,density:120,glow:8})){
   const ctx=canvas.getContext('2d'); if(!ctx)return {destroy(){},wake(){}};
-  let raf=0,last=0,particles=[],signature='',dead=false;
+  let raf=0,last=0,particles=[],signature='',dead=false,sleeping=true;
   const kinds=['snow','bubbles','fireflies','embers','leaves','pollen','stars','rain','aurora','lightning','sakura','frost','storm'];
   const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
   const random=(a,b)=>a+Math.random()*(b-a);
   function spawn(kind){return {kind,x:Math.random(),y:Math.random(),r:random(1,4),v:random(.035,.13),phase:random(0,Math.PI*2),angle:random(0,6.28)};}
   function frame(t){
     raf=0;if(dead)return;
-    const s=getSettings(),w=canvas.clientWidth,h=canvas.clientHeight,enabled=s.effects.filter(k=>kinds.includes(k));
-    if(!canvas.isConnected||!w||!h||document.hidden||shouldPause()||!enabled.length||motion.matches){ctx.clearRect(0,0,canvas.width,canvas.height);last=0;return;}
-    const dpr=Math.min(devicePixelRatio||1,2),pw=Math.round(w*dpr),ph=Math.round(h*dpr);
+    const s=getSettings(),quality=getQuality(),enabled=s.effects.filter(k=>kinds.includes(k));
+    function sleep(){if(!sleeping){canvas.width=1;canvas.height=1;sleeping=true;}last=0;}
+    if(!canvas.isConnected||document.hidden||shouldPause()||!enabled.length||motion.matches){sleep();return;}
+    const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h){sleep();return;}
+    const interval=1000/quality.fps;
+    if(last&&t-last<interval-2){raf=requestAnimationFrame(frame);return;}
+    sleeping=false;
+    const density=Math.min(s.density,quality.density),dpr=Math.min(devicePixelRatio||1,quality.dpr),pw=Math.round(w*dpr),ph=Math.round(h*dpr);
     if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
-    const dt=last?Math.min((t-last)/1000,.05):0;last=t;
-    const active=enabled.filter(k=>!['aurora','lightning','frost','storm'].includes(k)),key=active.join(',')+':'+s.density;
-    if(signature!==key){particles=[];signature=key;for(let i=0;active.length&&i<s.density;i++)particles.push(spawn(active[i%active.length]));}
+    const dt=last?Math.min((t-last)/1000,.12):0;last=t;
+    const active=enabled.filter(k=>!['aurora','lightning','frost','storm'].includes(k)),key=active.join(',')+':'+density;
+    if(signature!==key){particles=[];signature=key;for(let i=0;active.length&&i<density;i++)particles.push(spawn(active[i%active.length]));}
     const a=s.opacity/100,scale=s.size,spd=s.speed;
     if(enabled.includes('aurora')){ctx.save();ctx.globalAlpha=a*.22;for(let i=0;i<3;i++){const y=h*(.12+i*.10)+Math.sin(t*.00025*spd+i)*h*.07;const grad=ctx.createLinearGradient(0,y-h*.16,0,y+h*.16);grad.addColorStop(0,'transparent');grad.addColorStop(.5,['#50e5ba','#827bff','#6bd7f7'][i]);grad.addColorStop(1,'transparent');ctx.fillStyle=grad;ctx.beginPath();ctx.moveTo(0,y-h*.16);ctx.bezierCurveTo(w*.3,y+h*.2,w*.65,y-h*.3,w,y+h*.06);ctx.lineTo(w,y+h*.24);ctx.bezierCurveTo(w*.65,y-h*.12,w*.3,y+h*.38,0,y);ctx.closePath();ctx.fill();}ctx.restore();}
     if(enabled.includes('lightning')){const cycle=(t*.001*spd)%13;if(cycle<.18){ctx.save();ctx.globalAlpha=a*.13*(1-cycle/.18);ctx.fillStyle='#d5e5ff';ctx.fillRect(0,0,w,h);ctx.restore();}}
@@ -640,14 +645,14 @@ function createAmbient(canvas, getSettings, shouldPause=()=>false){
       }
       // Deterministic crystalline branches at the edges: no random flashing.
       let seed=217;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-      const n=Math.min(48,Math.round(s.density*.36));ctx.strokeStyle='#d8f4ff';ctx.lineWidth=.85;
+      const n=Math.min(48,Math.round(density*.36));ctx.strokeStyle='#d8f4ff';ctx.lineWidth=.85;
       for(let i=0;i<n;i++){const side=i%4,u=rnd(),len=(8+rnd()*23)*scale;ctx.save();ctx.translate(side===0?0:side===1?w:u*w,side===2?0:side===3?h:u*h);ctx.rotate([0,Math.PI,Math.PI/2,-Math.PI/2][side]+(rnd()-.5)*.8);ctx.globalAlpha=a*(.25+.3*rnd());ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(len,0);for(const q of [.32,.58,.82]){ctx.moveTo(len*q,0);ctx.lineTo(len*q-len*.21,-len*.24);ctx.moveTo(len*q,0);ctx.lineTo(len*q-len*.21,len*.24);}ctx.stroke();ctx.restore();}
       ctx.restore();
     }
     if(enabled.includes('storm')){
       // A slowly fading, local lightning bolt; no full-screen flash or strobe.
       const period=8/Math.min(spd,1.5),seconds=t/1000,cycle=seconds%period;
-      if(cycle<1.15){let seed=(Math.floor(seconds/period)+1)*9719;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};const start=w*(.12+rnd()*.76),length=h*(.26+rnd()*.30);let x=start,y=-5;const pts=[[x,y]];for(let i=1;i<=9;i++){x+=(rnd()-.5)*Math.min(w*.1,64)*scale;y=length*i/9;pts.push([x,y]);}ctx.save();ctx.globalAlpha=a*.72*Math.min(1,cycle/.12)*Math.max(0,1-cycle/1.15);ctx.strokeStyle='#c9d9ff';ctx.lineWidth=1.6*scale;ctx.shadowColor='#9faaff';ctx.shadowBlur=15*scale;ctx.beginPath();pts.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));ctx.stroke();for(const i of [3,6]){const [px,py]=pts[i];ctx.lineWidth=.8*scale;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+(i===3?-1:1)*28*scale,py+length*.09);ctx.lineTo(px+(i===3?-1:1)*19*scale,py+length*.19);ctx.stroke();}ctx.restore();}
+      if(cycle<1.15){let seed=(Math.floor(seconds/period)+1)*9719;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};const start=w*(.12+rnd()*.76),length=h*(.26+rnd()*.30);let x=start,y=-5;const pts=[[x,y]];for(let i=1;i<=9;i++){x+=(rnd()-.5)*Math.min(w*.1,64)*scale;y=length*i/9;pts.push([x,y]);}ctx.save();ctx.globalAlpha=a*.72*Math.min(1,cycle/.12)*Math.max(0,1-cycle/1.15);ctx.strokeStyle='#c9d9ff';ctx.lineWidth=1.6*scale;ctx.shadowColor='#9faaff';ctx.shadowBlur=Math.min(15,quality.glow)*scale;ctx.beginPath();pts.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));ctx.stroke();for(const i of [3,6]){const [px,py]=pts[i];ctx.lineWidth=.8*scale;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+(i===3?-1:1)*28*scale,py+length*.09);ctx.lineTo(px+(i===3?-1:1)*19*scale,py+length*.19);ctx.stroke();}ctx.restore();}
     }
     for(const p of particles){const k=p.kind,up=['bubbles','embers'].includes(k),float=['fireflies','pollen','stars'].includes(k);p.y+=dt*spd*p.v*(float?.13:up?-1:k==='rain'?5:k==='sakura'?.62:1);p.x+=dt*spd*Math.sin(t*.001+p.phase)*(k==='rain'?.015:k==='sakura'?.046:.012);if(p.y>1.08)p.y=-.08;if(p.y<-.08)p.y=1.08;if(p.x>1.05)p.x=-.05;if(p.x<-.05)p.x=1.05;
       const x=p.x*w,y=p.y*h,r=p.r*scale;ctx.save();ctx.translate(x,y);ctx.globalAlpha=a;
@@ -656,7 +661,7 @@ function createAmbient(canvas, getSettings, shouldPause=()=>false){
       else if(k==='sakura'){ctx.rotate(p.angle+Math.sin(t*.001*spd+p.phase)*.8);ctx.scale(.6+.4*Math.abs(Math.sin(t*.0009*spd+p.phase)),1);ctx.fillStyle=['#ffd3e4','#f4a8c9','#ffedf5'][Math.floor(p.phase)%3];ctx.beginPath();ctx.moveTo(0,r*2);ctx.bezierCurveTo(-r*2,-r*.1,-r*1.6,-r*2,0,-r*1.15);ctx.bezierCurveTo(r*1.6,-r*2,r*2,-r*.1,0,r*2);ctx.fill();ctx.strokeStyle='#bd658d66';ctx.lineWidth=.6;ctx.stroke();}
       else if(k==='rain'){ctx.strokeStyle='#9fc5e4';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-2,8+r*3);ctx.stroke();}
       else if(k==='snow'){ctx.fillStyle='#effaff';ctx.beginPath();ctx.arc(0,0,r*.75,0,7);ctx.fill();}
-      else{ctx.globalAlpha=a*(.25+.75*Math.abs(Math.sin(t*.0015*spd+p.phase)));ctx.shadowColor=k==='embers'?'#ff7b32':k==='stars'?'#e4f2ff':'#eaff91';ctx.shadowBlur=10*scale;ctx.fillStyle=k==='embers'?'#ff9b40':k==='stars'?'#e4f2ff':k==='pollen'?'#f8d66b':'#eaff91';ctx.beginPath();ctx.arc(0,0,r*.6,0,7);ctx.fill();}ctx.restore();}
+      else{ctx.globalAlpha=a*(.25+.75*Math.abs(Math.sin(t*.0015*spd+p.phase)));ctx.shadowColor=k==='embers'?'#ff7b32':k==='stars'?'#e4f2ff':'#eaff91';ctx.shadowBlur=Math.min(10,quality.glow)*scale;ctx.fillStyle=k==='embers'?'#ff9b40':k==='stars'?'#e4f2ff':k==='pollen'?'#f8d66b':'#eaff91';ctx.beginPath();ctx.arc(0,0,r*.6,0,7);ctx.fill();}ctx.restore();}
     raf=requestAnimationFrame(frame);
   }
   function wake(){if(!dead&&!raf)raf=requestAnimationFrame(frame);}
@@ -665,6 +670,55 @@ function createAmbient(canvas, getSettings, shouldPause=()=>false){
   // Wake when an inactive preview becomes visible or a booster dialog closes.
   const poll=setInterval(wake,500);wake();
   return {wake,destroy(){dead=true;cancelAnimationFrame(raf);clearInterval(poll);resize.disconnect();document.removeEventListener('visibilitychange',wake);motion.removeEventListener?.('change',wake);ctx.clearRect(0,0,canvas.width,canvas.height);}};
+}
+// Local rendering quality: no changes to the game state or native FX engine.
+function performanceQuality(mode,album=false){
+  if(mode==='full')return {fps:60,dpr:2,density:120,glow:15};
+  if(mode==='eco')return {fps:20,dpr:1,density:30,glow:0};
+  return album?{fps:24,dpr:1,density:50,glow:4}:{fps:30,dpr:1.5,density:90,glow:8};
+}
+function createAlbumOptimizer(){
+  const attr='data-bp-visible-card',modeAttr='data-bp-render-mode';
+  const sheet=document.createElement('style');sheet.id='blackpilot-performance-style';
+  sheet.textContent=`
+#view-album[${modeAttr}="auto"] .slot:not([${attr}]):not(:focus-within),
+#view-album[${modeAttr}="auto"] .slot:not([${attr}]):not(:focus-within) *,
+#view-album[${modeAttr}="auto"] .slot:not([${attr}]):not(:focus-within)::before,
+#view-album[${modeAttr}="auto"] .slot:not([${attr}]):not(:focus-within)::after,
+#view-album[${modeAttr}="auto"] .slot:not([${attr}]):not(:focus-within) *::before,
+#view-album[${modeAttr}="auto"] .slot:not([${attr}]):not(:focus-within) *::after,
+#view-album[${modeAttr}="eco"] .slot:not(:hover):not(:focus-within),
+#view-album[${modeAttr}="eco"] .slot:not(:hover):not(:focus-within) *,
+#view-album[${modeAttr}="eco"] .slot:not(:hover):not(:focus-within)::before,
+#view-album[${modeAttr}="eco"] .slot:not(:hover):not(:focus-within)::after,
+#view-album[${modeAttr}="eco"] .slot:not(:hover):not(:focus-within) *::before,
+#view-album[${modeAttr}="eco"] .slot:not(:hover):not(:focus-within) *::after{animation-play-state:paused!important;will-change:auto!important}
+`;
+  document.head.append(sheet);
+  let album=null,mode='auto',pending=0,disposed=false;
+  const slots=new Set();
+  const io=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+    for(const entry of entries)if(slots.has(entry.target))entry.target.toggleAttribute(attr,entry.isIntersecting);
+  },{rootMargin:'80px'}):null;
+  function scan(){
+    if(pending)cancelAnimationFrame(pending);pending=0;if(disposed)return;
+    const next=document.getElementById('view-album');
+    if(album!==next){album?.removeAttribute(modeAttr);for(const slot of slots){io?.unobserve(slot);slot.removeAttribute(attr);}slots.clear();album=next;}
+    if(!album)return;
+    // Without IntersectionObserver leave native animations unchanged in auto.
+    album.setAttribute(modeAttr,mode==='auto'&&!io?'full':mode);
+    for(const slot of slots)if(!album.contains(slot)||mode!=='auto'){io?.unobserve(slot);slot.removeAttribute(attr);slots.delete(slot);}
+    if(mode==='auto'&&io)for(const slot of album.querySelectorAll('.slot'))if(!slots.has(slot)){slots.add(slot);io.observe(slot);}
+  }
+  function schedule(){if(!pending&&!disposed)pending=requestAnimationFrame(scan);}
+  const observer=new MutationObserver(records=>{if(records.some(r=>{
+    if(r.type==='attributes')return r.target===album;
+    return r.target===album||album?.contains(r.target)&&!r.target.closest?.('.slot')||(!album||!album.isConnected);
+  }))schedule();});
+  observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
+  function setMode(value){mode=value;scan();}
+  scan();
+  return {setMode,destroy(){disposed=true;cancelAnimationFrame(pending);observer.disconnect();io?.disconnect();for(const slot of slots)slot.removeAttribute(attr);slots.clear();album?.removeAttribute(modeAttr);sheet.remove();}};
 }
 const ambientNames={snow:'Neige',bubbles:'Bulles',fireflies:'Lucioles',embers:'Braises',leaves:'Feuilles',pollen:'Pollen',stars:'Étoiles',rain:'Pluie',aurora:'Aurore',lightning:'Éclairs doux',sakura:'Pétales de cerisier',frost:'Givre',storm:'Éclairs'};
 function ambientSettings(value){const v=value&&typeof value==='object'?value:{};const num=(n,d,min,max)=>typeof n==='number'&&Number.isFinite(n)?Math.min(max,Math.max(min,n)):d;return {effects:Array.isArray(v.effects)?[...new Set(v.effects.filter(k=>Object.hasOwn(ambientNames,k)))]:[],density:Math.round(num(v.density,45,5,120)),speed:num(v.speed,1,.2,3),size:num(v.size,1,.5,2.5),opacity:num(v.opacity,65,10,100),layer:v.layer==='back'?'back':'front',pause:v.pause!==false};}
@@ -718,6 +772,7 @@ function ambientControls(container,get,set){
       </div><p class="subtitle">Aperçu représentatif des couleurs, avec les illustrations du jeu. Le rendu exact et le CSS avancé sont visibles via « Aperçu du jeu ».</p></div>
       <div class="section"><h3>Couleurs personnalisées</h3><div class="bp-theme-colors" id="bp-theme-colors"></div><p class="subtitle">Les couleurs s’appliquent en direct à l’interface. Les illustrations, médaillons des badges, points de réintroduction et effets de carte identifiés restent protégés. Les fonds des tuiles suivent le thème.</p></div>
       <div class="section"><h3>Effets d’ambiance</h3><p class="subtitle">Combine plusieurs effets décoratifs. Ils ne modifient ni les cartes ni les achats du jeu. L’aperçu ci-dessus les montre en direct.</p><div id="bp-theme-effects"></div><label class="bp-fx-per-theme"><input type="checkbox" id="bp-theme-per-theme"> Associer les effets à chaque thème</label><p class="subtitle">Les animations respectent le réglage de réduction des mouvements du navigateur.</p></div>
+      <div class="section"><h3>Performances</h3><label for="bp-theme-quality">Qualité des effets</label><select id="bp-theme-quality" style="width:100%;margin:8px 0;padding:9px"><option value="auto">Équilibré (recommandé)</option><option value="full">Qualité maximale</option><option value="eco">Économie · album allégé</option></select><p class="subtitle" id="bp-theme-quality-note"></p></div>
       <details class="section"><summary>CSS personnalisé · avancé</summary><p class="subtitle">Le CSS ci-dessous s’ajoute à la palette et peut modifier n’importe quel élément du jeu. Pour remplacer une couleur du thème, utilise !important (avec un sélecteur suffisamment spécifique). Utilise uniquement du CSS de confiance.</p><textarea id="bp-theme-css" spellcheck="false" maxlength="20000" placeholder="/* Ton CSS ici */"></textarea><div class="row"><button type="button" class="button secondary" id="bp-theme-apply">Appliquer le CSS</button><button type="button" class="button ghost" id="bp-theme-clear-css">Effacer le CSS</button></div></details>
       <div class="row"><button type="button" class="button secondary" id="bp-theme-export">Exporter (.json)</button><button type="button" class="button ghost" id="bp-theme-import">Importer (.json)</button><input id="bp-theme-file" type="file" accept=".json,application/json" hidden><button type="button" class="button ghost" id="bp-theme-reset">Restaurer le thème original</button></div>
       <p class="status" id="bp-theme-status" role="status" aria-live="polite"></p>
@@ -820,8 +875,23 @@ function ambientControls(container,get,set){
     const syncFXControls=ambientControls($t('effects'),getEffects,setEffects);
     let openAt=0,openValue=false;
     function opening(){if(!getEffects().pause)return false;const now=performance.now();if(now-openAt<250)return openValue;openAt=now;return openValue=[...document.querySelectorAll('.pack-opening,.booster-opening,.opening-overlay,[data-opening="true"],.opening-animation')].some(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');}
-    const gameFX=createAmbient(gameCanvas,getEffects,opening);
-    const demoFX=createAmbient(demoCanvas,getEffects,()=>!host.isConnected);
+    const QUALITY_KEY='blackpilot.render-quality.v1';
+    let quality='auto';try{const v=localStorage.getItem(QUALITY_KEY);if(['auto','full','eco'].includes(v))quality=v;}catch(_){}
+    const albumOptimizer=createAlbumOptimizer();
+    const albumVisible=()=>{const el=document.getElementById('view-album');return !!el&&!el.hidden;};
+    const performanceShell=root.querySelector('.shell');
+    const panelVisible=()=>host.isConnected&&host.style.display!=='none'&&performanceShell.style.display!=='none';
+    let previewVisible=typeof IntersectionObserver!=='function';
+    const gameFX=createAmbient(gameCanvas,getEffects,()=>panelVisible()||opening()||(quality==='eco'&&albumVisible()),()=>performanceQuality(quality,albumVisible()));
+    const demoFX=createAmbient(demoCanvas,getEffects,()=>!panelVisible()||view.hidden||!previewVisible,()=>performanceQuality(quality));
+    const previewObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{previewVisible=entries[0]?.isIntersecting===true;demoFX.wake();}):null;
+    previewObserver?.observe(demoCanvas);
+    function syncQuality(){
+      $t('quality').value=quality;albumOptimizer.setMode(quality);
+      $t('quality-note').textContent=quality==='full'?'Effets à qualité maximale, sans pause CSS des cartes.':quality==='eco'?'Ambiance suspendue dans l’album ; animations CSS des cartes en pause sauf au survol ou au focus.':'Ambiance limitée à 24 images/s dans l’album (30 ailleurs), animations CSS hors écran suspendues.';
+      try{localStorage.setItem(QUALITY_KEY,quality);}catch(_){}gameFX.wake();demoFX.wake();
+    }
+    $t('quality').onchange=e=>{quality=e.target.value;syncQuality();};syncQuality();
     function syncEffects(){const a=getEffects();gameCanvas.style.display=a.effects.length?'block':'none';gameCanvas.style.zIndex=a.layer==='back'?'0':'2147483000';$t('per-theme').checked=state.ambientPerTheme;$t('live').classList.toggle('bp-effects-behind',a.layer==='back');demoCanvas.style.zIndex=a.layer==='back'?'0':'5';syncFXControls();gameFX.wake();demoFX.wake();}
     $t('per-theme').onchange=e=>{const current=getEffects();state.ambientPerTheme=e.target.checked;if(state.ambientPerTheme)state.ambientByTheme[state.preset]=current;else state.ambient=current;syncEffects();persist();};
 
@@ -1355,7 +1425,7 @@ function ambientControls(container,get,set){
       try{localStorage.setItem(KEY,JSON.stringify(state));return true;}catch(_){return false;}
     }
     function scheduleApply(){renderPreview();persist();if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{frame=0;apply();});}
-    function scheduleRefresh(){if(disposed||state.preset==='original')return;if(!timer)timer=setTimeout(refresh,70);}
+    function scheduleRefresh(){if(disposed||state.preset==='original')return;if(!timer)timer=setTimeout(refresh,220);}
     function refresh(){
       if(disposed)return;
       clearTimeout(timer);timer=0;
@@ -1388,25 +1458,38 @@ function ambientControls(container,get,set){
     // Hover, focus and selected styles are handled by native CSS, not events.
     // DOM changes only update exclusions and inline colors, never disable the theme.
     const irrelevant=el=>!el||el.id===host.id||el.id===EFFECT_ID||el.closest?.('#'+STYLE_ID)||el.matches?.('script');
+    const previousInline=document.createElement('span').style;
+    function paletteStyleChanged(el,old){
+      previousInline.cssText=old||'';const current=el.style;if(!current)return true;
+      const props=new Set([...previousInline,...current]);
+      for(const prop of props){if(!relevant(prop)&&!prop.startsWith('--')&&!['display','visibility','opacity'].includes(prop))continue;
+        if(previousInline.getPropertyValue(prop)!==current.getPropertyValue(prop)||previousInline.getPropertyPriority(prop)!==current.getPropertyPriority(prop))return true;
+      }return false;
+    }
     function handleMutations(records){
       let changed=false;
       for(const r of records){
         const el=r.target.nodeType===1?r.target:r.target.parentElement;
         if(irrelevant(el))continue;
+        // Protected artwork is not recolored. Its internal animated DOM can
+        // change at frame rate, so do not scan the whole game for those changes.
+        const protectedRoot=el.closest?.(`[${PROTECTED}]`);
+        if(protectedRoot&&protectedRoot!==el)continue;
+        if(r.type==='attributes'&&r.attributeName==='style'&&!paletteStyleChanged(el,r.oldValue))continue;
         if(el.matches?.('style,link[rel=stylesheet]')){dirty=true;changed=true;continue;}
         if(r.type==='childList'){
           const nodes=[...r.addedNodes,...r.removedNodes].filter(n=>n.nodeType===1&&!irrelevant(n));
           if(nodes.some(n=>n.matches?.('style,link[rel=stylesheet]')||n.querySelector?.('style,link[rel=stylesheet]')))dirty=true;
-          if(nodes.length)changed=true;
+          if(nodes.some(n=>!n.matches?.('canvas.fx-cv')||!el.closest?.('.fxw')))changed=true;
         }else if(r.type==='attributes'){if(!el.closest?.(`[${PROTECTED}]`)||el.hasAttribute?.(PROTECTED)||r.attributeName==='class'||r.attributeName==='id')changed=true;}
       }
       if(changed)scheduleRefresh();
     }
     observer=new MutationObserver(handleMutations);
-    observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class','id','style','data-rarity','data-card-id','data-species-id','data-effect-id','data-badge','data-badge-id','data-achievement-id','viewBox','cx','cy','data-section','data-point-id','data-marker-id','data-reintroduction-id','data-release-id','data-lat','data-lng','data-lon','fill','stroke']});
+    observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeOldValue:true,attributeFilter:['class','id','style','hidden','data-rarity','data-card-id','data-species-id','data-effect-id','data-badge','data-badge-id','data-achievement-id','viewBox','cx','cy','data-section','data-point-id','data-marker-id','data-reintroduction-id','data-release-id','data-lat','data-lng','data-lon','fill','stroke']});
     function onSheetLoad(e){if(e.target.matches?.('link[rel=stylesheet]')){dirty=true;scheduleRefresh();}}
     document.addEventListener('load',onSheetLoad,true);
-    document[LIVE]={originalText:baseText,dispose(keepStyle=false){disposed=true;gameFX.destroy();demoFX.destroy();gameCanvas.remove();observer.disconnect();clearTimeout(timer);cancelAnimationFrame(frame);document.removeEventListener('load',onSheetLoad,true);if(!keepStyle){style?.remove();clearTags();}}};
+    document[LIVE]={originalText:baseText,dispose(keepStyle=false){disposed=true;gameFX.destroy();demoFX.destroy();previewObserver?.disconnect();albumOptimizer.destroy();gameCanvas.remove();observer.disconnect();clearTimeout(timer);cancelAnimationFrame(frame);document.removeEventListener('load',onSheetLoad,true);if(!keepStyle){style?.remove();clearTags();}}};
     $t('apply').onclick=()=>{state.css=$t('css').value.slice(0,20000);apply();};
     $t('clear-css').onclick=()=>{state.css='';$t('css').value='';apply();};
     $t('reset').onclick=()=>{state=normalize(null);sync();apply();};

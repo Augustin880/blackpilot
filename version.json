@@ -1,6 +1,6 @@
 {
-  "version": "1.5.2",
+  "version": "1.5.3",
   "enabled": true,
-  "message": "Compatible avec les règles Livarium V2 : Mégalodon, probabilités mythiques actualisées et arrêt en cas de client obsolète.",
+  "message": "Performances : effets d’ambiance allégés, animations CSS hors écran mises en pause et moins de recalculs des thèmes.",
   "autoUpdate": true
 }
