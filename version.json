@@ -1,6 +1,6 @@
 {
-  "version": "1.5.3",
+  "version": "1.5.4",
   "enabled": true,
-  "message": "Performances : effets d’ambiance allégés, animations CSS hors écran mises en pause et moins de recalculs des thèmes.",
+  "message": "Thèmes : dos des cartes, couleurs de rareté, lueurs Black/Brillante et effets de révélation préservés pendant les tirages.",
   "autoUpdate": true
 }
