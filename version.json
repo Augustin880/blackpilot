@@ -1,6 +1,6 @@
 {
-  "version": "1.5.4",
+  "version": "1.6.0",
   "enabled": true,
-  "message": "Thèmes : dos des cartes, couleurs de rareté, lueurs Black/Brillante et effets de révélation préservés pendant les tirages.",
+  "message": "Mon album : filtres ET/OU, quantités exactes Black/Brillante et doublons, tris, filtres enregistrés et résultats paginés.",
   "autoUpdate": true
 }
